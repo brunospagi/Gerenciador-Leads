@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Gerenciador de Leads - Anúncios no Marketplace",
+  "version": "1.0.0",
+  "description": "Preenche e publica anúncios de veículos no Facebook Marketplace com dados do Gerenciador de Leads.",
+  "permissions": ["storage", "tabs", "scripting"],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.facebook.com/marketplace/*"],
+      "js": ["selectors.js", "content_marketplace.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

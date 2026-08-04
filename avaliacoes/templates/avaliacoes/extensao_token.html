@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0"><i class="bi bi-plug-fill me-2"></i>Extensão do Marketplace</h1>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Token de acesso</h5>
+    </div>
+    <div class="card-body">
+        <p>
+            Este token autentica a extensão de navegador (browser_extension) para buscar veículos
+            e anúncios gerados pela IA neste sistema. Trate-o como uma senha.
+        </p>
+
+        {% if novo_token %}
+        <div class="alert alert-warning">
+            <strong>Copie agora, este valor não será mostrado de novo:</strong>
+            <div class="input-group mt-2">
+                <input type="text" class="form-control" id="novo_token_input" value="{{ novo_token }}" readonly>
+                <button class="btn btn-outline-secondary" type="button" onclick="copiarToken()">
+                    <i class="bi bi-clipboard"></i> Copiar
+                </button>
+            </div>
+        </div>
+        {% elif token_ativo %}
+        <p class="text-muted">
+            Já existe um token ativo, gerado em {{ token_ativo.criado_em|date:"d/m/Y H:i" }}.
+            Se você perdeu o valor, gere um novo abaixo (o antigo será revogado).
+        </p>
+        {% else %}
+        <p class="text-muted">Nenhum token ativo. Gere um para configurar a extensão.</p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-arrow-repeat me-1"></i>
+                {% if token_ativo %}Gerar novo token (revoga o atual){% else %}Gerar token{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function copiarToken() {
+        const input = document.getElementById('novo_token_input');
+        input.select();
+        document.execCommand('copy');
+        alert('Token copiado para a área de transferência!');
+    }
+</script>
+{% endblock %}

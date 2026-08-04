@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Marketplace - Gerenciador de Leads</title>
+<style>
+  body { font-family: sans-serif; width: 320px; padding: 12px; font-size: 13px; }
+  label { display: block; margin-top: 8px; font-weight: bold; }
+  input[type="text"], input[type="password"], select {
+    width: 100%; box-sizing: border-box; padding: 6px; margin-top: 2px;
+  }
+  button { width: 100%; padding: 8px; margin-top: 10px; cursor: pointer; }
+  .checkbox-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .checkbox-row label { margin: 0; font-weight: normal; }
+  #status { margin-top: 10px; white-space: pre-wrap; font-size: 12px; color: #333; max-height: 140px; overflow-y: auto; }
+  .aviso { background: #fff3cd; border: 1px solid #ffe69c; padding: 6px; margin-top: 10px; border-radius: 4px; font-size: 11px; }
+  hr { margin: 12px 0; }
+</style>
+</head>
+<body>
+  <h3>Config. do CRM</h3>
+  <label for="crm_url">URL do CRM</label>
+  <input type="text" id="crm_url" placeholder="https://seu-crm.exemplo.com.br">
+
+  <label for="token">Token da extensão</label>
+  <input type="password" id="token" placeholder="Gerado em Avaliações &gt; Extensão Marketplace">
+
+  <button id="salvar_config">Salvar configuração</button>
+
+  <hr>
+
+  <h3>Publicar veículo</h3>
+  <button id="buscar_veiculos">Buscar veículos disponíveis</button>
+
+  <label for="veiculo_select">Veículo</label>
+  <select id="veiculo_select"></select>
+
+  <div class="checkbox-row">
+    <input type="checkbox" id="auto_publicar" checked>
+    <label for="auto_publicar">Publicar automaticamente (sem revisão manual)</label>
+  </div>
+
+  <button id="publicar">Publicar no Marketplace</button>
+
+  <div class="aviso">
+    Publicação automática em conta pessoal não é suportada oficialmente pela Meta e pode levar
+    a bloqueio/suspensão da conta. Use por sua conta e risco — veja o README.
+  </div>
+
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -8,9 +8,11 @@ from .views import (
     get_fipe_marcas,
     get_fipe_modelos,
     get_fipe_anos,
-    gerador_anuncio_view, 
-    bulk_gerador_anuncio_view, 
+    gerador_anuncio_view,
+    bulk_gerador_anuncio_view,
+    extensao_token_view,
 )
+from .marketplace_api import api_extensao_veiculos, api_extensao_veiculo_anuncio
 
 urlpatterns = [
     path('avaliacoes/', AvaliacaoListView.as_view(), name='avaliacao_list'),
@@ -27,4 +29,9 @@ urlpatterns = [
     # Rotas do Gerador de Anúncios (NOVO)
     path('avaliacoes/gerar-anuncio/', gerador_anuncio_view, name='gerador_anuncio'),
     path('avaliacoes/gerar-anuncio/bulk/', bulk_gerador_anuncio_view, name='bulk_gerador_anuncio'),
+
+    # Extensão de navegador do Marketplace
+    path('avaliacoes/extensao/token/', extensao_token_view, name='extensao_token'),
+    path('avaliacoes/api/extensao/veiculos/', api_extensao_veiculos, name='api_extensao_veiculos'),
+    path('avaliacoes/api/extensao/veiculos/<int:pk>/anuncio/', api_extensao_veiculo_anuncio, name='api_extensao_veiculo_anuncio'),
 ]
