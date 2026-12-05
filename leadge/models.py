@@ -39,6 +39,28 @@ class TVVideo(models.Model):
         blank=True,
         null=True
     )
+    FONTE_NOTICIAS_CHOICES = (
+        ('PORTAIS', 'UOL + g1 (metade de cada, atualizado todo dia)'),
+        ('NEWSDATA', 'NewsData.io (precisa de chave)'),
+        ('MANUAL', 'Só o texto manual'),
+    )
+    EDITORIA_CHOICES = (
+        ('geral', 'Notícias gerais'),
+        ('parana', 'Paraná (g1 PR) + gerais do UOL'),
+        ('economia', 'Economia'),
+        ('carros', 'Carros'),
+    )
+    fonte_noticias = models.CharField(
+        max_length=10, choices=FONTE_NOTICIAS_CHOICES, default='PORTAIS',
+        verbose_name="Fonte das notícias da barra",
+        help_text="O texto manual, quando preenchido, sempre tem prioridade.",
+    )
+    editoria_noticias = models.CharField(
+        max_length=20, choices=EDITORIA_CHOICES, default='geral',
+        verbose_name="Assunto das notícias",
+    )
+    noticias_salvas = models.JSONField(default=list, blank=True, editable=False)
+    noticias_atualizadas_em = models.DateTimeField(null=True, blank=True, editable=False)
     vitrine_ativa = models.BooleanField(
         default=True,
         verbose_name="Mostrar anúncios dos veículos entre os vídeos",

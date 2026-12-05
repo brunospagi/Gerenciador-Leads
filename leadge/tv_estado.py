@@ -55,6 +55,8 @@ def montar_estado():
         else config.manual_news_ticker
     )
 
+    ticker = montar_ticker(ticker_manual, config)
+
     estado = {
         'config': {
             'vitrine_ativa': config.vitrine_ativa,
@@ -63,7 +65,7 @@ def montar_estado():
         },
         'videos': videos,
         'slides': slides_da_vitrine() if config.vitrine_ativa else [],
-        'ticker': montar_ticker(ticker_manual, config.newsdata_api_key),
+        'ticker': ticker,
         'clima': obter_clima(),
     }
     bruto = json.dumps(estado, sort_keys=True, ensure_ascii=False)

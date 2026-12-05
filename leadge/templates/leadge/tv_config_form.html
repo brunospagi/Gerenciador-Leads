@@ -37,8 +37,23 @@
                             {% endif %}
                         </div>
 
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-7">
+                                <label class="form-label fw-bold" for="{{ form.fonte_noticias.id_for_label }}">Notícias da barra</label>
+                                {{ form.fonte_noticias }}
+                                <small class="text-muted d-block mt-1">{{ form.fonte_noticias.help_text }}</small>
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label fw-bold" for="{{ form.editoria_noticias.id_for_label }}">Assunto</label>
+                                {{ form.editoria_noticias }}
+                                <small class="text-muted d-block mt-1">
+                                    {% if form.instance.noticias_atualizadas_em %}Última busca: {{ form.instance.noticias_atualizadas_em|date:"d/m H:i" }} ({{ form.instance.noticias_salvas|length }} manchetes){% else %}Ainda não buscou.{% endif %}
+                                </small>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Chave API NewsData</label>
+                            <label class="form-label fw-bold">Chave API NewsData <small class="text-muted fw-normal">(só se escolher NewsData acima)</small></label>
                             {{ form.newsdata_api_key }}
                         </div>
 

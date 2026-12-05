@@ -178,9 +178,13 @@ class TVVitrineTests(TestCase):
         self.assertEqual(len(slides[0]['fotos']), 2)
 
     def test_ticker_manual_tem_prioridade(self):
-        with mock.patch('leadge.tv_externos.obter_noticias') as noticias:
-            self.assertEqual(montar_ticker('Feirão | Garantia de 1 ano | ', 'chave'), ['Feirão', 'Garantia de 1 ano'])
-            noticias.assert_not_called()
+        config = TVVideo(fonte_noticias='PORTAIS')
+        with mock.patch('leadge.tv_externos.atualizar_noticias') as portais:
+            self.assertEqual(
+                [n['texto'] for n in montar_ticker('Feirão | Garantia de 1 ano | ', config)],
+                ['Feirão', 'Garantia de 1 ano'],
+            )
+            portais.assert_not_called()
 
     @override_settings(GOOGLE_MAPS_API_KEY='')
     def test_clima_sem_chave_nao_chama_api(self):
@@ -233,7 +237,7 @@ class TVPaginaTests(TestCase):
         TVVideo.objects.update(manual_news_ticker='Nova promoção')
         terceira = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(terceira.status_code, 200)
-        self.assertEqual(terceira.json()['ticker'], ['Nova promoção'])
+        self.assertEqual(terceira.json()['ticker'], [{'texto': 'Nova promoção', 'fonte': ''}])
 
 
 from datetime import timedelta
@@ -291,3 +295,74 @@ class TVVitrineProgressoTests(TestCase):
         dados = self.client.get(reverse('tv_vitrine_progresso')).json()
         self.assertTrue(dados['em_andamento'])
         self.assertEqual(dados['status'], 'RODANDO')
+
+
+
+RSS_UOL = (
+    '<rss><channel><title>UOL</title>'
+    '<item><title>Manchete UOL um</title></item>'
+    '<item><title>Manchete UOL dois &amp; tr\u00eas</title></item>'
+    '</channel></rss>'
+).encode('iso-8859-1')
+RSS_G1 = (
+    "<?xml version='1.0' encoding='UTF-8'?><rss><channel>"
+    '<item><title>Manchete g1 um</title></item>'
+    '<item><title>Manchete g1 dois</title></item>'
+    '<item><title>Manchete g1 tr\u00eas</title></item>'
+    '</channel></rss>'
+).encode('utf-8')
+
+
+def _resposta(conteudo, content_type):
+    r = mock.Mock()
+    r.content = conteudo
+    r.headers = {'Content-Type': content_type}
+    r.raise_for_status.return_value = None
+    return r
+
+
+class TVNoticiasPortaisTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.config = TVVideo.objects.create(video_url='https://example.com/v.mp4', fonte_noticias='PORTAIS')
+
+    def _get(self, url, **kwargs):
+        if 'uol' in url:
+            return _resposta(RSS_UOL, 'text/xml;charset=ISO-8859-1')
+        return _resposta(RSS_G1, 'application/xml; charset=UTF-8')
+
+    def test_metade_de_cada_intercaladas(self):
+        from .tv_externos import atualizar_noticias
+
+        with mock.patch('leadge.tv_externos.requests.get', side_effect=self._get):
+            self.assertEqual(atualizar_noticias(self.config), 5)
+        self.config.refresh_from_db()
+        self.assertEqual(
+            [(n['fonte'], n['texto']) for n in self.config.noticias_salvas],
+            [
+                ('UOL', 'Manchete UOL um'), ('g1', 'Manchete g1 um'),
+                ('UOL', 'Manchete UOL dois & três'), ('g1', 'Manchete g1 dois'),
+                ('g1', 'Manchete g1 três'),
+            ],
+        )
+        self.assertIsNotNone(self.config.noticias_atualizadas_em)
+
+    def test_falha_nos_dois_mantem_as_antigas(self):
+        from .tv_externos import atualizar_noticias
+
+        antigas = [{'texto': 'Antiga', 'fonte': 'g1'}]
+        TVVideo.objects.filter(pk=self.config.pk).update(noticias_salvas=antigas)
+        self.config.refresh_from_db()
+        with mock.patch('leadge.tv_externos.requests.get', side_effect=RuntimeError('sem rede')):
+            self.assertIsNone(atualizar_noticias(self.config))
+        self.config.refresh_from_db()
+        self.assertEqual(self.config.noticias_salvas, antigas)
+
+    def test_tv_busca_sozinha_so_quando_venceu(self):
+        with mock.patch('leadge.tv_externos.requests.get', side_effect=self._get) as get:
+            ticker = montar_ticker('', self.config)
+            self.assertEqual(len(ticker), 5)
+            self.assertEqual(get.call_count, 2)  # UOL + g1
+            cache.clear()
+            montar_ticker('', TVVideo.objects.get(pk=self.config.pk))
+            self.assertEqual(get.call_count, 2)  # ainda válidas: não busca de novo

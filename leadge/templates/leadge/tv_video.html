@@ -98,6 +98,12 @@
         }
         .b-ticker .trilho { display: inline-flex; white-space: nowrap; font-size: 2rem; font-weight: 500; will-change: transform; }
         .b-ticker .trilho span { padding-right: 1.6rem; }
+        .b-ticker .trilho { align-items: center; }
+        .b-ticker .trilho b.fonte {
+            font-size: 1.05rem; font-weight: 700; letter-spacing: .04rem; color: #d4d4d8;
+            padding: .2rem .55rem; margin-right: .8rem; border-radius: .4rem;
+            background: var(--ink-2); border: 1px solid var(--line);
+        }
         .b-ticker .trilho em { font-style: normal; color: var(--brand-soft); padding-right: 1.6rem; }
         @keyframes rolar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         .b-logo { padding: 0 2.5rem; border-left: 1px solid var(--line); }
@@ -371,8 +377,10 @@
             if (!itens.length) return;
             // Conteúdo duplicado para a rolagem emendar sem buraco.
             for (var vez = 0; vez < 2; vez++) {
-                itens.forEach(function (t) {
-                    trilho.appendChild(el('span', '', t));
+                itens.forEach(function (n) {
+                    if (typeof n === 'string') n = { texto: n, fonte: '' };
+                    if (n.fonte) trilho.appendChild(el('b', 'fonte', n.fonte));
+                    trilho.appendChild(el('span', '', n.texto));
                     trilho.appendChild(el('em', '', '•'));
                 });
             }

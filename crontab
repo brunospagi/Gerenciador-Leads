@@ -13,3 +13,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Busca o estoque no site e só chama o Gemini para veículos novos ou alterados.
 # O cron não herda o ENV do Dockerfile, por isso o caminho do Chromium vai na linha.
 0 4 * * 1 root CHROME_BIN=/usr/bin/chromium CHROMEDRIVER_BIN=/usr/bin/chromedriver /usr/local/bin/python /app/manage.py atualizar_tv_vitrine >> /app/cron.log 2>&1
+
+# Notícias da barra da TV (UOL + g1 via RSS): 1x por dia, de manhã cedo
+# (06:00 no relógio do container). Uma requisição para cada portal.
+0 6 * * * root /usr/local/bin/python /app/manage.py atualizar_tv_noticias >> /app/cron.log 2>&1

@@ -128,8 +128,13 @@ class TVConfigUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
         return config
 
     def form_valid(self, form):
+        resposta = super().form_valid(form)
+        if {'fonte_noticias', 'editoria_noticias'} & set(form.changed_data) and self.object.fonte_noticias == 'PORTAIS':
+            from .tv_externos import atualizar_noticias
+
+            atualizar_noticias(self.object)
         messages.success(self.request, "Configurações globais da TV atualizadas com sucesso.")
-        return super().form_valid(form)
+        return resposta
 
 
 class TVProgramacaoCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
