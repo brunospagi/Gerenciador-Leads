@@ -515,3 +515,22 @@ class TVConfiguracaoCentralTests(TestCase):
         ruim = TVVideoForm(data={**dados, 'noticias_horarios': '25', 'clima_minutos': 5, 'vitrine_hora': 30, 'tela_margem': '12'}, instance=self.config)
         self.assertFalse(ruim.is_valid())
         self.assertEqual(set(ruim.errors), {'noticias_horarios', 'clima_minutos', 'vitrine_hora', 'tela_margem'})
+
+
+class TVClimaFalhaTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(GOOGLE_MAPS_API_KEY='chave-google')
+    def test_weatherapi_falha_cai_no_google_sem_logar_a_chave(self):
+        import requests as req
+
+        erro = req.HTTPError('429 Client Error for url: https://api.weatherapi.com/v1/forecast.json?key=SEGREDO')
+        erro.response = mock.Mock(status_code=429)
+        google = {'cidade': 'São José dos Pinhais', 'temperatura': 20}
+        with mock.patch('leadge.tv_externos._clima_weatherapi', side_effect=erro), \
+                mock.patch('leadge.tv_externos._clima_google', return_value=google), \
+                self.assertLogs('leadge.tv_externos', level='WARNING') as logs:
+            self.assertEqual(obter_clima(TVVideo(weatherapi_key='SEGREDO')), google)
+        self.assertNotIn('SEGREDO', ' '.join(logs.output))
+        self.assertIn('HTTP 429', ' '.join(logs.output))

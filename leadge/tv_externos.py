@@ -139,19 +139,25 @@ def obter_clima(config=None):
         or (getattr(settings, 'WEATHERAPI_KEY', '') or os.getenv('WEATHERAPI_KEY', '') or '').strip()
     )
     chave_google = (getattr(settings, 'GOOGLE_MAPS_API_KEY', '') or '').strip()
-    try:
-        if chave_weatherapi:
-            dados = _clima_weatherapi(chave_weatherapi, cidade)
-        elif chave_google:
-            dados = _clima_google(chave_google)
-        else:
+    fontes = []
+    if chave_weatherapi:
+        fontes.append(('WeatherAPI', lambda: _clima_weatherapi(chave_weatherapi, cidade)))
+    if chave_google:
+        fontes.append(('Google', lambda: _clima_google(chave_google)))
+
+    dados = {}
+    for nome, buscar in fontes:
+        try:
+            dados = buscar() or {}
+        except Exception as exc:
+            # Só o tipo e o status HTTP: a mensagem do requests traz a URL, e a URL traz a chave.
+            status = getattr(getattr(exc, 'response', None), 'status_code', None)
+            logger.warning('TV: falha ao buscar clima (%s): %s%s', nome, type(exc).__name__, f' HTTP {status}' if status else '')
             dados = {}
-        cache.set(chave_cache, dados, minutos * 60 if dados else CACHE_FALHA)
-        return dados
-    except Exception as exc:
-        logger.warning('TV: falha ao buscar clima: %s', exc)
-        cache.set(chave_cache, {}, CACHE_FALHA)
-        return {}
+        if dados:
+            break
+    cache.set(chave_cache, dados, minutos * 60 if dados else CACHE_FALHA)
+    return dados
 
 
 def obter_noticias(api_key):
