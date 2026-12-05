@@ -644,6 +644,8 @@ function ligarCamera() {
         .catch(() => {
             statusDiv.className = 'alert alert-danger';
             statusDiv.innerHTML = 'Permita o acesso a câmera.';
+            // Sem câmera, sai da tela cheia para o aviso acima ficar visível
+            if (fluxoFacialIniciado) setTimeout(voltarParaInicio, 250);
         });
 }
 
