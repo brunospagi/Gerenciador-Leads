@@ -38,7 +38,11 @@ python manage.py migrate --noinput
 
 # Coleta os arquivos estaticos
 echo "Coletando arquivos estaticos..."
-python manage.py collectstatic --noinput --clear
+# timeout: se travar (ex.: rede/MinIO), falha com mensagem em vez de ficar parado sem log.
+if ! timeout "${COLLECTSTATIC_TIMEOUT:-600}" python manage.py collectstatic --noinput --clear; then
+  echo "ERRO: collectstatic falhou ou passou de ${COLLECTSTATIC_TIMEOUT:-600}s."
+  exit 1
+fi
 
 # Verificacao defensiva: alguns arquivos criticos (usados no layout base) precisam
 # existir apos o collectstatic. Ja aconteceu em producao do collectstatic reportar
