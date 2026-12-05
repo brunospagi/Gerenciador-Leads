@@ -1,84 +1,53 @@
 {% extends 'base_portal.html' %}
 
+{% block title %}Dashboard Executivo{% endblock %}
+
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid p-0">
+    <div class="page-head">
         <div>
-            <h2 class="fw-bold text-dark mb-0"><i class="fas fa-chart-line text-primary me-2"></i> Dashboard Executivo</h2>
-            <p class="text-muted small">Resumo de Performance - Mês {{ mes_atual }}/{{ ano_atual }}</p>
+            <h1>Dashboard Executivo</h1>
+            <p>Resumo de performance de {{ mes_atual }}/{{ ano_atual }}</p>
         </div>
-        <div>
-            <a href="{% url 'financeiro:relatorio_dre' %}" class="btn btn-dark shadow-sm"><i class="fas fa-file-invoice-dollar me-2"></i> Ver DRE Completo</a>
-            <a href="{% url 'tv_gestao' %}" class="btn btn-outline-primary shadow-sm ms-2"><i class="fas fa-tv me-2"></i> Gerenciar TV</a>
-            <a href="{% url 'logs_auditoria' %}" class="btn btn-outline-secondary shadow-sm ms-2"><i class="fas fa-user-shield me-2"></i> Logs de Auditoria</a>
-            <form method="post" action="{% url 'gerar_backup_sistema' %}" class="d-inline-block ms-2">
+        <div class="page-actions">
+            <a href="{% url 'logs_auditoria' %}" class="btn btn-outline-secondary"><i class="fas fa-user-shield me-2"></i>Logs de auditoria</a>
+            <a href="{% url 'tv_gestao' %}" class="btn btn-outline-secondary"><i class="fas fa-tv me-2"></i>Gerenciar TV</a>
+            <form method="post" action="{% url 'gerar_backup_sistema' %}" class="d-inline-block">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-success shadow-sm">
-                    <i class="fas fa-database me-2"></i> Baixar Backup (.zip)
-                </button>
+                <button type="submit" class="btn btn-outline-secondary"><i class="fas fa-database me-2"></i>Baixar backup (.zip)</button>
             </form>
+            <a href="{% url 'financeiro:relatorio_dre' %}" class="btn btn-primary"><i class="fas fa-file-invoice-dollar me-2"></i>Ver DRE completo</a>
         </div>
     </div>
 
-    <div class="row g-4 mb-5">
+    <div class="row g-3 mb-4">
         <div class="col-xl-3 col-md-6">
-            <div class="card bg-success text-white shadow rounded-4 border-0 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-uppercase fw-bold opacity-75 mb-1" style="font-size: 0.8rem;">Lucro Bruto (Vendas)</p>
-                            <h3 class="fw-bold mb-0">R$ {{ lucro_bruto_vendas|floatformat:2 }}</h3>
-                            <small class="opacity-75">{{ qtd_vendas }} veículos vendidos</small>
-                        </div>
-                        <div class="fs-1 opacity-50"><i class="fas fa-car-side"></i></div>
-                    </div>
-                </div>
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Lucro bruto (vendas)</span><span class="kpi-icon is-ok"><i class="fas fa-car-side"></i></span></div>
+                <div class="kpi-value">R$ {{ lucro_bruto_vendas|floatformat:2 }}</div>
+                <div class="kpi-help">{{ qtd_vendas }} veículo{{ qtd_vendas|pluralize }} vendido{{ qtd_vendas|pluralize }}</div>
             </div>
         </div>
-
         <div class="col-xl-3 col-md-6">
-            <div class="card bg-danger text-white shadow rounded-4 border-0 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-uppercase fw-bold opacity-75 mb-1" style="font-size: 0.8rem;">Despesas Pagas</p>
-                            <h3 class="fw-bold mb-0">R$ {{ total_despesas|floatformat:2 }}</h3>
-                            <small class="opacity-75">Custos fixos e operacionais</small>
-                        </div>
-                        <div class="fs-1 opacity-50"><i class="fas fa-arrow-down"></i></div>
-                    </div>
-                </div>
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Despesas pagas</span><span class="kpi-icon is-bad"><i class="fas fa-arrow-down"></i></span></div>
+                <div class="kpi-value">R$ {{ total_despesas|floatformat:2 }}</div>
+                <div class="kpi-help">Custos fixos e operacionais</div>
             </div>
         </div>
-
         <div class="col-xl-3 col-md-6">
-            <div class="card shadow rounded-4 border-0 h-100 {% if saldo_parcial >= 0 %}bg-primary{% else %}bg-warning text-dark{% endif %} text-white">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-uppercase fw-bold opacity-75 mb-1" style="font-size: 0.8rem;">Saldo Parcial do Mês</p>
-                            <h3 class="fw-bold mb-0">R$ {{ saldo_parcial|floatformat:2 }}</h3>
-                            <small class="opacity-75">Lucro Vendas - Despesas</small>
-                        </div>
-                        <div class="fs-1 opacity-50"><i class="fas fa-wallet"></i></div>
-                    </div>
-                </div>
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Saldo parcial do mês</span><span class="kpi-icon {% if saldo_parcial >= 0 %}is-brand{% else %}is-warn{% endif %}"><i class="fas fa-wallet"></i></span></div>
+                <div class="kpi-value{% if saldo_parcial < 0 %} is-bad{% endif %}">R$ {{ saldo_parcial|floatformat:2 }}</div>
+                <div class="kpi-help">Lucro das vendas menos despesas</div>
             </div>
         </div>
-
         <div class="col-xl-3 col-md-6">
-            <div class="card bg-info text-white shadow rounded-4 border-0 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="text-uppercase fw-bold opacity-75 mb-1" style="font-size: 0.8rem;">Presença (Hoje)</p>
-                            <h3 class="fw-bold mb-0">{{ pontos_hoje }} <span class="fs-6 fw-normal">colaboradores</span></h3>
-                            <small class="opacity-75">Bateram ponto de entrada</small>
-                        </div>
-                        <div class="fs-1 opacity-50"><i class="fas fa-users"></i></div>
-                    </div>
-                    <a href="{% url 'controle_ponto:mapa_pontos' %}" class="text-white text-decoration-none small fw-bold mt-2 d-inline-block"><i class="fas fa-map-marker-alt"></i> Ver Mapa de Ponto &rarr;</a>
-                </div>
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Presença hoje</span><span class="kpi-icon is-info"><i class="fas fa-users"></i></span></div>
+                <div class="kpi-value">{{ pontos_hoje }} <span class="fs-6 fw-normal text-muted">colaborador{{ pontos_hoje|pluralize:"es" }}</span></div>
+                <div class="kpi-help">Bateram ponto de entrada</div>
+                <a href="{% url 'controle_ponto:mapa_pontos' %}" class="kpi-link">Ver mapa de ponto <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
         </div>
     </div>

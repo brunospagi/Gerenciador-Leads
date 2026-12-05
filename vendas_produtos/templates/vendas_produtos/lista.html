@@ -4,208 +4,210 @@
 {% block content %}
 <div class="container-fluid mt-3 m3-module-shell">
     
-    <section class="m3-page-header">
+    <div class="page-head">
         <div>
-            <h1 class="m3-page-title"><i class="fa fa-chart-line me-2"></i>Gestão de Vendas e Comissões</h1>
-            <p class="m3-page-subtitle">Acompanhe aprovações, margens e performance comercial do período.</p>
+            <h1>Vendas e Comissões</h1>
+            <p>Registre vendas, confira comprovantes e acompanhe comissões e lucro do mês.</p>
         </div>
-        <div class="m3-toolbar">
-            {% if module_actions.vendas.criar %}
-            <a href="{% url 'venda_produto_create' %}" class="btn btn-success btn-sm"><i class="fa fa-plus"></i> Nova Venda</a>
-            <a href="{% url 'venda_produto_ia_wizard' %}" class="btn btn-outline-primary btn-sm"><i class="fa fa-robot"></i> Nova Venda com IA</a>
-            {% endif %}
+        <div class="page-actions">
             {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
-            <a href="{% url 'configuracao_comissao' %}" class="btn btn-outline-dark btn-sm">
-                <i class="fa fa-cogs me-2"></i> Configurações
-            </a>
-            <a href="{% url 'venda_produto_relatorio' %}?data_inicio={{ periodo_inicio|date:'Y-m-d' }}" class="btn btn-dark btn-sm">
-                <i class="fa fa-file-invoice-dollar me-2"></i> Relatório
-            </a>
+            <a href="{% url 'configuracao_comissao' %}" class="btn btn-outline-secondary" title="Configurar comissões"><i class="fa fa-sliders-h me-1"></i> Comissões</a>
+            <a href="{% url 'venda_produto_relatorio' %}?data_inicio={{ periodo_inicio|date:'Y-m-d' }}" class="btn btn-outline-secondary"><i class="fa fa-file-invoice-dollar me-1"></i> Relatório</a>
+            {% endif %}
+            {% if module_actions.vendas.criar %}
+            <a href="{% url 'venda_produto_ia_wizard' %}" class="btn btn-outline-secondary"><i class="fa fa-wand-magic-sparkles me-1"></i> Nova com IA</a>
+            <a href="{% url 'venda_produto_create' %}" class="btn btn-primary"><i class="fa fa-plus me-1"></i> Nova Venda</a>
             {% endif %}
         </div>
-    </section>
+    </div>
 
-    {# --- BARRA DE NAVEGAÇÃO DE DATA --- #}
-    <section class="card m3-filter-card">
-        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div class="d-flex align-items-center">
-                <a href="?data_inicio={{ nav_anterior_inicio }}" class="btn btn-outline-secondary btn-sm me-2" title="Mês Anterior">
-                    <i class="fa fa-chevron-left"></i>
-                </a>
-                <div class="text-center px-3">
-                    <div class="fw-bold text-uppercase text-dark" style="letter-spacing: 1px;">
-                        <i class="fa fa-calendar-alt text-primary me-2"></i>{{ periodo_inicio|date:"F Y" }}
-                    </div>
-                    <small class="text-muted" style="font-size: 0.8rem;">
-                        {{ periodo_inicio|date:"d/m" }} a {{ periodo_fim|date:"d/m" }}
-                    </small>
-                </div>
-                <a href="?data_inicio={{ nav_proximo_inicio }}" class="btn btn-outline-secondary btn-sm ms-2" title="Próximo Mês">
-                    <i class="fa fa-chevron-right"></i>
-                </a>
+    {# --- Indicadores do mês --- #}
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl">
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Minha comissão</span><span class="kpi-icon is-ok"><i class="fa fa-wallet"></i></span></div>
+                <div class="kpi-value">R$ {{ minha_comissao|floatformat:"2g" }}</div>
             </div>
-            <span class="m3-pill">Fechamento mensal</span>
         </div>
-    </section>
-
-    <section class="m3-soft-note">
-        Fluxo profissional: registrar venda, validar comprovante, aprovar/reprovar e acompanhar comissão e lucro em tempo real.
-    </section>
-
-    <div class="row mb-2">
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body"><h6 class="m3-kpi-label">Minha comissão</h6><h3 class="m3-kpi-value">R$ {{ minha_comissao|floatformat:2 }}</h3></div></div></div>
         {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body"><h6 class="m3-kpi-label">Total da equipe</h6><h3 class="m3-kpi-value">R$ {{ total_comissao_equipe|floatformat:2 }}</h3></div></div></div>
+        <div class="col-6 col-xl">
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Comissão da equipe</span><span class="kpi-icon"><i class="fa fa-users"></i></span></div>
+                <div class="kpi-value">R$ {{ total_comissao_equipe|floatformat:"2g" }}</div>
+            </div>
+        </div>
         {% endif %}
         {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body"><h6 class="m3-kpi-label">Lucro loja</h6><h3 class="m3-kpi-value">R$ {{ total_loja|floatformat:2 }}</h3></div></div></div>
+        <div class="col-6 col-xl">
+            <div class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Lucro da loja</span><span class="kpi-icon is-brand"><i class="fa fa-chart-line"></i></span></div>
+                <div class="kpi-value{% if total_loja < 0 %} is-bad{% endif %}">R$ {{ total_loja|floatformat:"2g" }}</div>
+            </div>
+        </div>
+        {% endif %}
+        {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}
+        <div class="col-6 col-xl">
+            <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}&status=PENDENTE" class="kpi{% if contagem_status.PENDENTE %} kpi-attention{% endif %}">
+                <div class="kpi-top"><span class="kpi-label">Aguardando aprovação</span><span class="kpi-icon is-warn"><i class="fa fa-clock"></i></span></div>
+                <div class="kpi-value">{{ contagem_status.PENDENTE }}</div>
+                <div class="kpi-help">{% if contagem_status.PENDENTE %}Clique para conferir{% else %}Tudo conferido{% endif %}</div>
+            </a>
+        </div>
         {% endif %}
         {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' or user.profile.nivel_acesso == 'CONSIGNADOR' %}
-        <div class="col-md-3 mb-3">
-            <a href="{% url 'venda_produto_create' %}?tipo=CONSIGNACAO" class="text-decoration-none">
-                <div class="card h-100 element-hover">
-                    <div class="card-body d-flex flex-column justify-content-center">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div><h6 class="fw-bold mb-1"><i class="fa fa-handshake me-1"></i> Consignação</h6><small class="text-muted">Captura / Compra</small></div>
-                            <div class="text-end"><span class="m3-badge m3-badge-neutral">R$ 350,00</span><div class="mt-1 small fw-bold text-primary">NOVO <i class="fa fa-plus-circle"></i></div></div>
-                        </div>
-                    </div>
-                </div>
+        <div class="col-12 col-xl">
+            <a href="{% url 'venda_produto_create' %}?tipo=CONSIGNACAO" class="kpi">
+                <div class="kpi-top"><span class="kpi-label">Consignação / Compra</span><span class="kpi-icon"><i class="fa fa-handshake"></i></span></div>
+                <div class="kpi-value" style="font-size:1.15rem;">Registrar entrada</div>
+                <div class="kpi-help">Comissão fixa de R$ 350,00</div>
             </a>
         </div>
         {% endif %}
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="m3-table-head">
-            <h5 class="mb-0 text-secondary"><i class="fa fa-list me-2"></i>Vendas registradas</h5>
-            <span class="m3-pill">Operação comercial</span>
+    <div class="card">
+        {# --- Barra de filtros: mês, status e busca --- #}
+        <div class="vendas-toolbar">
+            <div class="mes-nav">
+                <a href="?data_inicio={{ nav_anterior_inicio }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}" class="btn btn-outline-secondary btn-sm" title="Mês anterior" aria-label="Mês anterior"><i class="fa fa-chevron-left"></i></a>
+                <div class="mes-label">
+                    <strong>{{ periodo_inicio|date:"F \d\e Y"|capfirst }}</strong>
+                    <small>{{ periodo_inicio|date:"d/m" }} a {{ periodo_fim|date:"d/m" }}</small>
+                </div>
+                <a href="?data_inicio={{ nav_proximo_inicio }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}" class="btn btn-outline-secondary btn-sm" title="Próximo mês" aria-label="Próximo mês"><i class="fa fa-chevron-right"></i></a>
+            </div>
+
+            <nav class="status-tabs" aria-label="Filtrar por status">
+                <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}{% if busca %}&q={{ busca|urlencode }}{% endif %}" class="status-tab{% if not status_filtro %} is-active{% endif %}">Todas <span>{{ contagem_status.TODAS }}</span></a>
+                <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}&status=PENDENTE{% if busca %}&q={{ busca|urlencode }}{% endif %}" class="status-tab{% if status_filtro == 'PENDENTE' %} is-active{% endif %}">Pendentes <span class="{% if contagem_status.PENDENTE %}is-warn{% endif %}">{{ contagem_status.PENDENTE }}</span></a>
+                <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}&status=APROVADO{% if busca %}&q={{ busca|urlencode }}{% endif %}" class="status-tab{% if status_filtro == 'APROVADO' %} is-active{% endif %}">Aprovadas <span>{{ contagem_status.APROVADO }}</span></a>
+                <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}&status=REJEITADO{% if busca %}&q={{ busca|urlencode }}{% endif %}" class="status-tab{% if status_filtro == 'REJEITADO' %} is-active{% endif %}">Rejeitadas <span class="{% if contagem_status.REJEITADO %}is-bad{% endif %}">{{ contagem_status.REJEITADO }}</span></a>
+            </nav>
+
+            <form method="get" class="vendas-busca" role="search">
+                <input type="hidden" name="data_inicio" value="{{ periodo_inicio|date:'Y-m-d' }}">
+                {% if status_filtro %}<input type="hidden" name="status" value="{{ status_filtro }}">{% endif %}
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa fa-search"></i></span>
+                    <input type="search" name="q" value="{{ busca }}" class="form-control" placeholder="Cliente, placa, modelo ou vendedor" aria-label="Buscar venda">
+                    {% if busca %}<a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}" class="btn btn-outline-secondary" title="Limpar busca"><i class="fa fa-times"></i></a>{% endif %}
+                </div>
+            </form>
         </div>
+
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="bg-light">
+                <table class="table table-hover align-middle mb-0 vendas-table">
+                    <thead>
                         <tr>
                             <th>Data</th>
+                            <th>Cliente e veículo</th>
                             {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}<th>Vendedor</th>{% endif %}
-                            <th>Produto / Veículo</th>
-                            <th>Cliente</th>
-                            <th>Valores</th>
+                            <th class="text-end">Valor</th>
+                            <th class="text-end">Comissão</th>
                             <th>Status</th>
                             <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in vendas %}
-                        <tr class="{% if item.status == 'REJEITADO' %}table-danger bg-opacity-10{% endif %}">
-                            <td>{{ item.data_venda|date:"d/m/y" }}</td>
-                            
-                            {# --- Coluna Vendedor (Apenas Gestores) --- #}
-                            {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}
+                        <tr class="venda-row is-{{ item.status|lower }}">
+                            <td class="text-nowrap text-muted">{{ item.data_venda|date:"d/m" }}</td>
+
                             <td>
-                                {{ item.vendedor.get_full_name|default:item.vendedor.username }}
-                                {% if item.vendedor_ajudante %}
-                                    <br><small class="text-muted"><i class="fa fa-handshake"></i> c/ {{ item.vendedor_ajudante.first_name }}</small>
+                                <div class="venda-cliente">{{ item.cliente_nome }}</div>
+                                <div class="venda-meta">
+                                    <span class="venda-tipo">{{ item.get_tipo_produto_display }}</span>
+                                    {% if item.modelo_veiculo %}
+                                        <span class="sep">·</span>{{ item.modelo_veiculo }}{% if item.ano %} {{ item.ano }}{% endif %}
+                                        {% if item.placa %}<span class="placa">{{ item.placa }}</span>{% endif %}
+                                    {% endif %}
+                                </div>
+                                {% if item.tipo_produto != 'CONSIGNACAO' and item.tipo_produto != 'COMPRA' %}
+                                    {% if item.resumo_pagamento %}<div class="venda-pgto">{{ item.resumo_pagamento|truncatechars:48 }}</div>{% endif %}
+                                {% else %}
+                                    <div class="venda-pgto">Processo interno de entrada</div>
                                 {% endif %}
+                                {% if item.numero_apolice %}<div class="venda-pgto">Apólice {{ item.numero_apolice }}{% if item.arquivo_apolice %} · <a href="{{ item.arquivo_apolice.url }}" target="_blank" rel="noopener"><i class="fa fa-file-pdf"></i> PDF</a>{% endif %}</div>{% endif %}
+                            </td>
+
+                            {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}
+                            <td class="col-vendedor">
+                                {{ item.vendedor.get_full_name|default:item.vendedor.username }}
+                                {% if item.vendedor_ajudante %}<div class="venda-pgto"><i class="fa fa-handshake"></i> com {{ item.vendedor_ajudante.first_name|default:item.vendedor_ajudante.username }}</div>{% endif %}
                             </td>
                             {% endif %}
-                            
-                            <td>
-                                <div class="fw-bold">{{ item.get_tipo_produto_display }}</div>
-                                
-                                {# --- NOVA EXIBIÇÃO: MODELO, ANO E PLACA --- #}
-                                {% if item.modelo_veiculo %}
-                                    <div class="mt-1" style="line-height: 1.2;">
-                                        <span class="fw-bold text-dark">{{ item.modelo_veiculo }}</span>
-                                        <span class="text-muted small mx-1">|</span> 
-                                        <span class="text-muted small">{{ item.ano }}</span>
-                                        <div class="m3-badge m3-badge-primary mt-1" style="font-size: 0.75em;">
-                                            {{ item.placa }}
-                                        </div>
-                                    </div>
-                                {% endif %}
-                                {# ------------------------------------------ #}
 
-                                <div class="mt-2">
-                                {% if item.tipo_produto != 'CONSIGNACAO' and item.tipo_produto != 'COMPRA' %}
-                                    <span class="m3-badge m3-badge-neutral">{{ item.resumo_pagamento|truncatechars:30 }}</span>
-                                {% else %}
-                                    <span class="m3-badge m3-badge-warning">Processo interno</span>
-                                {% endif %}
-                                </div>
-                                
-                                {# --- Mostra quem foi ajudado se eu for o ajudante --- #}
+                            <td class="text-end text-nowrap venda-valor">
+                                {% if item.valor_venda %}R$ {{ item.valor_venda|floatformat:"2g" }}{% else %}<span class="text-muted">—</span>{% endif %}
+                            </td>
+
+                            <td class="text-end text-nowrap">
                                 {% if item.vendedor_ajudante_id == user.id %}
-                                    <div class="mt-1 small text-primary fw-bold"><i class="fa fa-exchange-alt"></i> Split com {{ item.vendedor.first_name }}</div>
-                                {% endif %}
-
-                                {% if item.numero_apolice %}<div class="mt-1 small border-top pt-1"><strong>Apólice:</strong> {{ item.numero_apolice }} <a href="{{ item.arquivo_apolice.url }}" target="_blank" class="text-danger ms-1 fw-bold"><i class="fa fa-file-pdf"></i> PDF</a></div>{% endif %}
-                            </td>
-                            
-                            {# --- Cliente (Removido Placa daqui) --- #}
-                            <td>
-                                <strong>{{ item.cliente_nome }}</strong>
-                            </td>
-                            
-                            {# --- LÓGICA DE EXIBIÇÃO DA COMISSÃO --- #}
-                            <td>
-                                <small>Venda: {{ item.valor_venda }}</small><br>
-                                
-                                {% if item.vendedor_ajudante_id == user.id %}
-                                    {# Sou o Ajudante: Mostra Minha Comissão #}
-                                    <strong class="text-primary">Com: {{ item.comissao_ajudante }}</strong>
-                                    <span class="m3-badge m3-badge-info ms-1" style="font-size: 0.6em;">AJUDA</span>
+                                    <span class="venda-comissao">R$ {{ item.comissao_ajudante|floatformat:"2g" }}</span>
+                                    <div class="venda-pgto">sua parte (ajuda)</div>
                                 {% else %}
-                                    {# Sou o Titular ou Gestor: Mostra Comissão do Vendedor #}
-                                    <strong class="text-success">Com: {{ item.comissao_vendedor }}</strong>
+                                    <span class="venda-comissao">R$ {{ item.comissao_vendedor|floatformat:"2g" }}</span>
+                                    {% if item.vendedor_ajudante %}<div class="venda-pgto">+ R$ {{ item.comissao_ajudante|floatformat:"2g" }} ajudante</div>{% endif %}
                                 {% endif %}
                             </td>
 
                             <td>
-                                {% if item.status == 'APROVADO' %}<span class="m3-badge m3-badge-success"><i class="fa fa-check"></i> Aprovado</span>
-                                {% elif item.status == 'REJEITADO' %}<span class="m3-badge m3-badge-danger" title="{{ item.motivo_recusa|default:'Sem motivo informado' }}"><i class="fa fa-times"></i> Rejeitado</span>
-                                {% else %}<span class="m3-badge m3-badge-warning"><i class="fa fa-clock"></i> Pendente</span>{% endif %}
-                            </td>
-                            <td class="text-end">
+                                {% if item.status == 'APROVADO' %}<span class="status-pill is-ok"><i class="fa fa-check"></i> Aprovada</span>
+                                {% elif item.status == 'REJEITADO' %}<span class="status-pill is-bad"><i class="fa fa-times"></i> Rejeitada</span>
+                                {% else %}<span class="status-pill is-warn"><i class="fa fa-clock"></i> Pendente</span>{% endif %}
                                 {% if item.comprovante %}
-                                    <button class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#modalComprovante{{ item.pk }}" title="Ver Comprovante"><i class="fa fa-eye"></i></button>
-                                    {% if item.comprovante_status_ia == 'VALIDO' %}<span class="m3-badge m3-badge-success" title="{{ item.comprovante_ia_observacao }}"><i class="fa fa-robot"></i> IA OK</span>
-                                    {% elif item.comprovante_status_ia == 'INVALIDO' %}<span class="m3-badge m3-badge-danger" title="{{ item.comprovante_ia_observacao }}"><i class="fa fa-robot"></i> IA: Suspeito</span>
-                                    {% elif item.comprovante_status_ia == 'MANUAL' %}<span class="m3-badge m3-badge-info" title="Validado manualmente por {{ item.comprovante_validado_manual_por }}"><i class="fa fa-user-check"></i> Manual</span>
+                                    {% if item.comprovante_status_ia == 'VALIDO' %}<div class="venda-ia is-ok" title="{{ item.comprovante_ia_observacao }}"><i class="fa fa-robot"></i> Comprovante OK</div>
+                                    {% elif item.comprovante_status_ia == 'INVALIDO' %}<div class="venda-ia is-bad" title="{{ item.comprovante_ia_observacao }}"><i class="fa fa-robot"></i> Comprovante suspeito</div>
+                                    {% elif item.comprovante_status_ia == 'MANUAL' %}<div class="venda-ia" title="Validado manualmente por {{ item.comprovante_validado_manual_por }}"><i class="fa fa-user-check"></i> Validado manualmente</div>
                                     {% endif %}
+                                {% elif item.status != 'APROVADO' and item.tipo_produto != 'CONSIGNACAO' and item.tipo_produto != 'COMPRA' %}
+                                    <div class="venda-ia is-muted"><i class="fa fa-paperclip"></i> Sem comprovante</div>
                                 {% endif %}
-                                <a href="{% url 'venda_produto_print' item.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fa fa-print"></i></a>
-                                <a href="{% url 'venda_produto_minuta' item.pk %}" target="_blank" class="btn btn-sm btn-outline-dark" title="Imprimir Minuta"><i class="fa fa-file-alt"></i></a>
-                                
-                                {# Permite editar se não estiver aprovado, ou se for admin #}
-                                {% if item.status != 'APROVADO' or user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
-                                    {% if module_actions.vendas.editar %}
-                                        {% if item.status == 'REJEITADO' %}
-                                            <a href="{% url 'venda_produto_update' item.pk %}" class="btn btn-sm btn-warning text-dark fw-bold" title="Corrigir e reenviar para conferência"><i class="fa fa-redo me-1"></i>Corrigir</a>
-                                        {% else %}
-                                            <a href="{% url 'venda_produto_update' item.pk %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fa fa-pencil-alt"></i></a>
-                                        {% endif %}
-                                    {% endif %}
-                                    {% if module_actions.vendas.excluir %}
-                                        <a href="{% url 'venda_produto_delete' item.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="fa fa-trash"></i></a>
-                                    {% endif %}
+                                {% if item.status == 'REJEITADO' and item.motivo_recusa %}
+                                    <div class="venda-motivo">{{ item.motivo_recusa|truncatechars:70 }}</div>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end text-nowrap">
+                                <div class="venda-acoes">
+                                {# Ação principal da linha, conforme o momento da venda #}
+                                {% if item.status == 'PENDENTE' and user.is_superuser or item.status == 'PENDENTE' and user.profile.nivel_acesso == 'ADMIN' or item.status == 'PENDENTE' and user.profile.nivel_acesso == 'GERENTE' %}
+                                    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalAprovar{{ item.pk }}"><i class="fa fa-check me-1"></i>Aprovar</button>
+                                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalRecusa{{ item.pk }}" title="Rejeitar" aria-label="Rejeitar"><i class="fa fa-times"></i></button>
+                                {% elif item.status == 'REJEITADO' and module_actions.vendas.editar %}
+                                    <a href="{% url 'venda_produto_update' item.pk %}" class="btn btn-sm btn-warning" title="Corrigir e reenviar para conferência"><i class="fa fa-redo me-1"></i>Corrigir</a>
                                 {% endif %}
 
-                                {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
-                                    {% if item.tipo_produto == 'VENDA_VEICULO' or item.tipo_produto == 'VENDA_MOTO' or item.tipo_produto == 'CONSIGNACAO' or item.tipo_produto == 'COMPRA' %}
-                                        <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalAjustarCusto{{ item.pk }}" title="Ajustar Custo">
-                                            <i class="fa fa-coins"></i>
-                                        </button>
-                                    {% endif %}
+                                {% if item.comprovante %}
+                                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalComprovante{{ item.pk }}" title="Ver comprovante" aria-label="Ver comprovante"><i class="fa fa-receipt"></i></button>
                                 {% endif %}
-                                
-                                {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' or user.profile.nivel_acesso == 'GERENTE' %}
-                                    {% if item.status == 'PENDENTE' %}
-                                        <div class="vr mx-1"></div>
-                                        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalAprovar{{ item.pk }}" title="Aprovar"><i class="fa fa-check"></i></button>
-                                        <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#modalRecusa{{ item.pk }}" title="Rejeitar"><i class="fa fa-times"></i></button>
-                                    {% endif %}
-                                {% endif %}
+
+                                {# Demais ações num menu, para a linha não virar uma fileira de botões #}
+                                <div class="dropdown d-inline-block">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Mais ações" aria-label="Mais ações"><i class="fa fa-ellipsis-h"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{% url 'venda_produto_print' item.pk %}" target="_blank"><i class="fa fa-print fa-fw me-2"></i>Imprimir comprovante</a></li>
+                                        <li><a class="dropdown-item" href="{% url 'venda_produto_minuta' item.pk %}" target="_blank"><i class="fa fa-file-alt fa-fw me-2"></i>Imprimir minuta</a></li>
+                                        {% if item.status != 'APROVADO' or user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
+                                            {% if module_actions.vendas.editar %}
+                                            <li><a class="dropdown-item" href="{% url 'venda_produto_update' item.pk %}"><i class="fa fa-pencil-alt fa-fw me-2"></i>Editar venda</a></li>
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
+                                            {% if item.tipo_produto == 'VENDA_VEICULO' or item.tipo_produto == 'VENDA_MOTO' or item.tipo_produto == 'CONSIGNACAO' or item.tipo_produto == 'COMPRA' %}
+                                            <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modalAjustarCusto{{ item.pk }}"><i class="fa fa-coins fa-fw me-2"></i>Ajustar custo</button></li>
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if item.status != 'APROVADO' or user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
+                                            {% if module_actions.vendas.excluir %}
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="{% url 'venda_produto_delete' item.pk %}"><i class="fa fa-trash fa-fw me-2"></i>Excluir venda</a></li>
+                                            {% endif %}
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                                </div>
 
                                 <div class="modal fade" id="modalAprovar{{ item.pk }}" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog">
@@ -307,18 +309,82 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="8" class="m3-empty"><i class="fa fa-inbox"></i><div class="fw-semibold">Nenhum registro encontrado</div><div>Crie uma nova venda para iniciar o acompanhamento.</div></td></tr>
+                        <tr><td colspan="8" class="m3-empty">
+                            <i class="fa fa-inbox"></i>
+                            {% if busca or status_filtro %}
+                                <div class="fw-semibold">Nenhuma venda encontrada com esse filtro</div>
+                                <a href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">Limpar filtros</a>
+                            {% else %}
+                                <div class="fw-semibold">Nenhuma venda em {{ periodo_inicio|date:"F" }}</div>
+                                <div>Registre a primeira venda do mês para acompanhar comissões e lucro.</div>
+                                {% if module_actions.vendas.criar %}<a href="{% url 'venda_produto_create' %}" class="btn btn-primary btn-sm"><i class="fa fa-plus me-1"></i>Nova Venda</a>{% endif %}
+                            {% endif %}
+                        </td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
+        {% if is_paginated %}
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} vendas</small>
+            <nav aria-label="Páginas">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}{% if busca %}&q={{ busca|urlencode }}{% endif %}&page={{ page_obj.previous_page_number }}" aria-label="Anterior">&lsaquo;</a></li>{% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item{% if num == page_obj.number %} active{% endif %}"><a class="page-link" href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}{% if busca %}&q={{ busca|urlencode }}{% endif %}&page={{ num }}">{{ num }}</a></li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?data_inicio={{ periodo_inicio|date:'Y-m-d' }}{% if status_filtro %}&status={{ status_filtro }}{% endif %}{% if busca %}&q={{ busca|urlencode }}{% endif %}&page={{ page_obj.next_page_number }}" aria-label="Próxima">&rsaquo;</a></li>{% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
     </div>
 </div>
 <style>
-  .element-hover { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
-  .element-hover:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
-  .table td .btn.btn-sm { margin-bottom: 0.25rem; }
+  .vendas-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .mes-nav { display: flex; align-items: center; gap: 10px; }
+  .mes-label { display: flex; flex-direction: column; line-height: 1.15; min-width: 128px; text-align: center; }
+  .mes-label strong { font-size: 0.95rem; color: var(--ink); }
+  .mes-label small { font-size: 0.75rem; color: var(--muted); }
+  .status-tabs { display: flex; gap: 4px; background: #f4f4f5; padding: 3px; border-radius: 9px; }
+  .card .status-tabs a.status-tab { color: var(--ink-2) !important; }
+  .card .status-tabs a.status-tab.is-active { color: var(--ink) !important; }
+  .status-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: var(--ink-2) !important; text-decoration: none; white-space: nowrap; }
+  .status-tab span { font-size: 0.72rem; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: #e4e4e7; color: var(--ink-2); }
+  .status-tab span.is-warn { background: var(--warn-soft); color: var(--warn); }
+  .status-tab span.is-bad { background: var(--bad-soft); color: var(--bad); }
+  .status-tab:hover { color: var(--ink) !important; }
+  .status-tab.is-active { background: #fff; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .vendas-busca { margin-left: auto; min-width: 260px; flex: 0 1 320px; }
+  @media (max-width: 992px) { .vendas-busca { margin-left: 0; flex: 1 1 100%; } .status-tabs { overflow-x: auto; max-width: 100%; } }
+
+  .vendas-table td { padding-top: 0.8rem !important; padding-bottom: 0.8rem !important; }
+  .venda-cliente { font-weight: 600; color: var(--ink) !important; }
+  .venda-meta { font-size: 0.84rem; color: var(--ink-2) !important; margin-top: 2px; }
+  .venda-meta .venda-tipo { color: var(--muted) !important; }
+  .venda-meta .sep { margin: 0 6px; color: #d4d4d8 !important; }
+  .venda-meta .placa { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 4px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink) !important; background: #fafafa; }
+  .venda-pgto { font-size: 0.78rem; color: var(--muted) !important; margin-top: 2px; }
+  .venda-valor { font-weight: 600; color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+  .venda-comissao { font-weight: 600; color: var(--ok) !important; font-variant-numeric: tabular-nums; }
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+  .status-pill.is-ok { background: var(--ok-soft); color: var(--ok) !important; }
+  .status-pill.is-warn { background: var(--warn-soft); color: var(--warn) !important; }
+  .status-pill.is-bad { background: var(--bad-soft); color: var(--bad) !important; }
+  .status-pill i { color: inherit !important; font-size: 0.7rem; }
+  .venda-ia { font-size: 0.75rem; color: var(--muted) !important; margin-top: 4px; white-space: nowrap; }
+  .venda-ia.is-ok, .venda-ia.is-ok i { color: var(--ok) !important; }
+  .venda-ia.is-bad, .venda-ia.is-bad i { color: var(--bad) !important; font-weight: 600; }
+  .venda-motivo { font-size: 0.78rem; color: #991b1b !important; margin-top: 4px; max-width: 220px; white-space: normal; }
+  .vendas-table td.col-vendedor { min-width: 140px; }
+  .venda-acoes { display: inline-flex; align-items: center; gap: 6px; }
+  .venda-row.is-rejeitado > td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+  .venda-row.is-pendente > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+  .vendas-table .dropdown-item { font-size: 0.88rem; }
+  .card .vendas-table .dropdown-item.text-danger, .card .vendas-table .dropdown-item.text-danger i { color: var(--bad) !important; }
+  .card .vendas-table .dropdown-item, .card .vendas-table .dropdown-item i { color: var(--ink-2) !important; }
+  a.kpi-attention { border-color: #fcd34d; background: #fffbeb; }
 </style>
 <script>document.addEventListener("DOMContentLoaded", function() { if (typeof $ !== 'undefined' && $.fn.mask) { $('.money-mask').mask('000.000.000.000.000,00', {reverse: true}); } });</script>
 {% endblock %}

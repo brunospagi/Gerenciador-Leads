@@ -15,6 +15,7 @@ class ClienteForm(forms.ModelForm):
     # entao o parse para Decimal precisa remover "R$"/milhar antes de validar o numero.
     valor_estimado_veiculo = forms.CharField(
         required=False,
+        label='Valor estimado do veículo',
         widget=forms.TextInput(attrs={'placeholder': 'R$ 0,00'}),
     )
 
@@ -27,6 +28,14 @@ class ClienteForm(forms.ModelForm):
             'status_negociacao', 'status_contato', 'etapa_funil', 'proximo_passo', 'prioridade', 'observacao', 'vendedor',
             'data_proximo_contato'
         ]
+        labels = {
+            'nome_cliente': 'Nome do cliente',
+            'whatsapp': 'WhatsApp',
+            'email': 'E-mail',
+            'tipo_contato': 'Tipo de contato',
+            'status_negociacao': 'Status da negociação',
+            'observacao': 'Observação',
+        }
         widgets = {
             'observacao': forms.Textarea(attrs={'rows': 3}),
             'whatsapp': forms.TextInput(attrs={'placeholder': '(99) 9 9999-9999'}),

@@ -360,17 +360,23 @@ class VendaProduto(models.Model):
 
         super().save(*args, **kwargs)
 
+    @staticmethod
+    def _brl(valor):
+        """Formata como moeda brasileira: 118900 -> 'R$ 118.900,00'."""
+        texto = f"{(valor or 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        return f"R$ {texto}"
+
     @property
     def resumo_pagamento(self):
         if self.tipo_produto == 'REFINANCIAMENTO':
-            return f"Refin: {self.qtd_parcelas}x R${self.valor_parcela} (Fin: {self.pgto_financiamento})"
+            return f"Refin: {self.qtd_parcelas}x {self._brl(self.valor_parcela)} (Fin: {self._brl(self.pgto_financiamento)})"
         if self.tipo_produto in ['CONSIGNACAO', 'COMPRA']:
             return "Entrada de Estoque"
 
         metodos = []
-        if self.pgto_pix > 0: metodos.append(f"Pix ({self.pgto_pix})")
-        if self.pgto_transferencia > 0: metodos.append(f"Transf ({self.pgto_transferencia})")
-        if self.pgto_debito > 0: metodos.append(f"Débito ({self.pgto_debito})")
-        if self.pgto_credito > 0: metodos.append(f"Crédito ({self.pgto_credito})")
-        if self.pgto_financiamento > 0: metodos.append(f"Finan ({self.pgto_financiamento})")
-        return ", ".join(metodos)
+        if self.pgto_pix > 0: metodos.append(f"Pix {self._brl(self.pgto_pix)}")
+        if self.pgto_transferencia > 0: metodos.append(f"Transf. {self._brl(self.pgto_transferencia)}")
+        if self.pgto_debito > 0: metodos.append(f"Débito {self._brl(self.pgto_debito)}")
+        if self.pgto_credito > 0: metodos.append(f"Crédito {self._brl(self.pgto_credito)}")
+        if self.pgto_financiamento > 0: metodos.append(f"Financ. {self._brl(self.pgto_financiamento)}")
+        return " + ".join(metodos)

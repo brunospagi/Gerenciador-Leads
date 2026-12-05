@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib import messages
 from django.utils import timezone
-from django.db.models import Sum, Q
+from django.db.models import Count, Sum, Q
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -174,7 +174,17 @@ class VendaProdutoListView(ModuleActionRequiredMixin, ListView):
         data_fim = data_inicio.replace(day=ultimo_dia)
         return data_inicio, data_fim
 
-    def get_queryset(self):
+    STATUS_FILTROS = ('PENDENTE', 'APROVADO', 'REJEITADO')
+
+    def get_status_filtro(self):
+        status = (self.request.GET.get('status') or '').upper()
+        return status if status in self.STATUS_FILTROS else ''
+
+    def get_busca(self):
+        return (self.request.GET.get('q') or '').strip()
+
+    def get_base_queryset(self):
+        """Vendas do periodo visiveis para o usuario, antes dos filtros de status/busca."""
         user = self.request.user
         qs = VendaProduto.objects.all().select_related('vendedor', 'gerente', 'vendedor_ajudante')
         data_inicio, data_fim = self.get_periodo()
@@ -182,6 +192,22 @@ class VendaProdutoListView(ModuleActionRequiredMixin, ListView):
         is_gestor = _is_gestor_financeiro(user)
         if not is_gestor:
             qs = qs.filter(Q(vendedor=user) | Q(vendedor_ajudante=user))
+        busca = self.get_busca()
+        if busca:
+            qs = qs.filter(
+                Q(cliente_nome__icontains=busca)
+                | Q(placa__icontains=busca)
+                | Q(modelo_veiculo__icontains=busca)
+                | Q(vendedor__first_name__icontains=busca)
+                | Q(vendedor__username__icontains=busca)
+            )
+        return qs
+
+    def get_queryset(self):
+        qs = self.get_base_queryset()
+        status = self.get_status_filtro()
+        if status:
+            qs = qs.filter(status=status)
         return qs.order_by('-data_venda', '-id')
 
     def get_context_data(self, **kwargs):
@@ -197,6 +223,17 @@ class VendaProdutoListView(ModuleActionRequiredMixin, ListView):
         context['periodo_inicio'] = data_inicio
         context['periodo_fim'] = data_fim
 
+        # Contadores por status para as abas de filtro (respeitam a busca)
+        contagem = {row['status']: row['total'] for row in self.get_base_queryset().values('status').annotate(total=Count('id'))}
+        context['contagem_status'] = {
+            'TODAS': sum(contagem.values()),
+            'PENDENTE': contagem.get('PENDENTE', 0),
+            'APROVADO': contagem.get('APROVADO', 0),
+            'REJEITADO': contagem.get('REJEITADO', 0),
+        }
+        context['status_filtro'] = self.get_status_filtro()
+        context['busca'] = self.get_busca()
+
         is_admin = _is_admin_financeiro(user)
         is_gerente = _nivel_acesso(user) == 'GERENTE'
         is_gestor = is_admin or is_gerente
@@ -211,7 +248,8 @@ class VendaProdutoListView(ModuleActionRequiredMixin, ListView):
              minhas_vendas = VendaProduto.objects.filter(vendedor=user, data_venda__range=[data_inicio, data_fim])
              total_minha = minhas_vendas.aggregate(Sum('comissao_vendedor'))['comissao_vendedor__sum']
         else:
-             qs = self.get_queryset()
+             # Comissao do mes inteiro, sem os filtros de status/busca da tabela
+             qs = VendaProduto.objects.filter(data_venda__range=[data_inicio, data_fim]).filter(Q(vendedor=user) | Q(vendedor_ajudante=user))
              ganho_principal = qs.filter(vendedor=user).aggregate(Sum('comissao_vendedor'))['comissao_vendedor__sum'] or 0
              ganho_ajudante = qs.filter(vendedor_ajudante=user).aggregate(Sum('comissao_ajudante'))['comissao_ajudante__sum'] or 0
              total_minha = ganho_principal + ganho_ajudante

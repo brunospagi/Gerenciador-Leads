@@ -8,14 +8,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/app_m3.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <style>
         :root {
-            --primary-color: #004b8d;
-            --primary-gradient: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-            --corporate-color: #fd4b2d;
-            --motors-bg-start: #5a1414;
-            --motors-bg-end: #7a1b1b;
+            --primary-color: #9f1c24;
+            --primary-hover: #851720;
+            --corporate-color: #3f3f46;
+            --motors-bg-start: #18181b;
+            --motors-bg-end: #27272a;
         }
 
         /* Trava a rolagem na tag body para evitar scrollbars duplas */
@@ -23,7 +24,7 @@
             height: 100%;
             margin: 0;
             overflow: hidden; 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         body {
@@ -37,9 +38,9 @@
         .bg-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(90, 20, 20, 0.72); 
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background: rgba(24, 24, 27, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             z-index: 1;
         }
 
@@ -58,8 +59,8 @@
         /* O card se ajusta ao máximo disponível, sem quebrar */
         .login-card {
             background: #ffffff;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-radius: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
             overflow: hidden;
             width: 100%;
             max-width: 900px;
@@ -95,14 +96,14 @@
         }
 
         .brand-powered span {
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.85);
+            color: rgba(255, 255, 255, 0.5);
         }
 
         .brand-powered-logo {
-            width: min(100%, 165px);
+            width: min(100%, 110px);
             height: auto;
         }
 
@@ -119,40 +120,41 @@
 
         .form-control:focus {
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 0.25rem rgba(0, 75, 141, 0.15);
+            box-shadow: 0 0 0 3px rgba(159, 28, 36, 0.18);
         }
 
         .btn-primary-custom {
-            background: var(--primary-gradient);
+            background: var(--primary-color);
             border: none;
             color: white;
             font-weight: 600;
-            padding: 0.8rem;
+            font-size: 1rem;
+            padding: 0.75rem;
             border-radius: 8px;
-            transition: all 0.3s ease;
+            transition: background-color 0.15s ease;
         }
 
-        .btn-primary-custom:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(33, 150, 243, 0.4);
+        .btn-primary-custom:hover,
+        .btn-primary-custom:focus {
+            background: var(--primary-hover);
             color: white;
         }
 
         .btn-corporate {
-            background: transparent;
-            border: 2px solid var(--corporate-color);
+            background: #fff;
+            border: 1px solid #d4d4d8;
             color: var(--corporate-color);
-            font-weight: 600;
-            padding: 0.8rem;
+            font-weight: 500;
+            font-size: 1rem;
+            padding: 0.75rem;
             border-radius: 8px;
-            transition: all 0.3s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
         }
 
         .btn-corporate:hover {
-            background: var(--corporate-color);
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(253, 75, 45, 0.3);
+            background: #fafafa;
+            border-color: #a1a1aa;
+            color: #18181b;
         }
 
         .divider {

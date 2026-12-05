@@ -1,0 +1,778 @@
+/* ==========================================================================
+   Tema profissional (carregado por ultimo nos templates base)
+   --------------------------------------------------------------------------
+   Objetivo: uma identidade so, poucas cores, tipografia mais leve.
+   Para trocar a cor principal do sistema inteiro, mude so o bloco --brand-*.
+   ========================================================================== */
+
+:root {
+  /* Cor da marca (vinho Spagi Motors) */
+  --brand: #9f1c24;
+  --brand-hover: #851720;
+  --brand-active: #6f121a;
+  --brand-soft: #fbeced;
+  --brand-ring: rgba(159, 28, 36, 0.18);
+
+  /* Neutros */
+  --ink: #18181b;
+  --ink-2: #3f3f46;
+  --muted: #71717a;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --canvas: #f5f5f6;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+
+  /* Menu lateral (grafite) */
+  --side-bg: #18181b;
+  --side-bg-2: #212125;
+  --side-text: #a1a1aa;
+  --side-text-strong: #fafafa;
+
+  /* Estados (mais sobrios que os padroes do Bootstrap) */
+  --ok: #15803d;
+  --ok-soft: #e8f5ec;
+  --warn: #b45309;
+  --warn-soft: #fdf3e3;
+  --bad: #dc2626;
+  --bad-soft: #fdecec;
+  --info: #0369a1;
+  --info-soft: #e6f2f9;
+
+  --radius: 10px;
+  --radius-sm: 8px;
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.05);
+  --shadow-md: 0 8px 24px rgba(24, 24, 27, 0.08);
+
+  /* Mapeia os tokens antigos para os novos, assim telas que ja usam --m3-* acompanham */
+  --m3-primary: var(--brand);
+  --m3-primary-container: var(--brand-soft);
+  --m3-surface: var(--canvas);
+  --m3-surface-2: var(--surface);
+  --m3-surface-3: var(--surface-2);
+  --m3-outline: var(--line);
+  --m3-outline-strong: var(--line-strong);
+  --m3-text: var(--ink);
+  --m3-text-muted: var(--muted);
+  --m3-success: var(--ok);
+  --m3-danger: var(--bad);
+  --m3-warning: var(--warn);
+  --m3-radius-sm: var(--radius-sm);
+  --m3-radius-md: var(--radius);
+  --m3-radius-lg: 14px;
+  --m3-shadow-sm: var(--shadow-xs);
+  --m3-shadow-md: var(--shadow-md);
+
+  /* Variaveis dos templates base */
+  --bg-color: var(--canvas);
+  --sidebar-bg: var(--side-bg);
+  --sidebar-hover: var(--side-bg-2);
+  --primary-color: var(--brand);
+  --text-color: var(--ink-2);
+
+  /* Bootstrap 5.3 */
+  --bs-primary: var(--brand);
+  --bs-primary-rgb: 159, 28, 36;
+  --bs-link-color: var(--brand);
+  --bs-link-color-rgb: 159, 28, 36;
+  --bs-link-hover-color: var(--brand-hover);
+  --bs-link-hover-color-rgb: 133, 23, 32;
+  --bs-body-color: var(--ink-2);
+  --bs-body-bg: var(--canvas);
+  --bs-border-color: var(--line);
+  --bs-secondary-color: var(--muted);
+  --bs-emphasis-color: var(--ink);
+  --bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-border-radius: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius);
+  --bs-border-radius-xl: 12px;
+  --bs-border-radius-xxl: 14px;
+  --bs-success: var(--ok);
+  --bs-success-rgb: 21, 128, 61;
+  --bs-danger: var(--bad);
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-warning-rgb: 217, 119, 6;
+  --bs-info-rgb: 3, 105, 161;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+html { font-size: 15px; }
+
+body,
+body.m3-app-shell {
+  font-family: var(--bs-font-sans-serif) !important;
+  background: var(--canvas) !important;
+  color: var(--ink-2);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+h1, .h1 { font-size: 1.6rem; }
+h2, .h2 { font-size: 1.4rem; }
+h3, .h3 { font-size: 1.25rem; }
+h4, .h4 { font-size: 1.1rem; }
+h5, .h5 { font-size: 1rem; }
+h6, .h6 { font-size: 0.92rem; }
+.fw-bold { font-weight: 650 !important; }
+.display-1, .display-2, .display-3, .display-4, .display-5, .display-6 { font-weight: 650; letter-spacing: -0.02em; }
+
+a { color: var(--brand); }
+a:hover { color: var(--brand-hover); }
+
+.text-primary { color: var(--brand) !important; }
+.text-muted, .text-secondary { color: var(--muted) !important; }
+.text-success { color: var(--ok) !important; }
+.text-danger { color: var(--bad) !important; }
+.text-warning { color: var(--warn) !important; }
+.text-info { color: var(--info) !important; }
+
+.bg-primary { background-color: var(--brand) !important; }
+.bg-light { background-color: var(--surface-2) !important; }
+.border-primary { border-color: var(--brand) !important; }
+
+.shadow, .shadow-lg { box-shadow: var(--shadow-md) !important; }
+.shadow-sm { box-shadow: var(--shadow-xs) !important; }
+.rounded-4, .rounded-5 { border-radius: var(--radius) !important; }
+
+.main-content { animation: none; }
+
+/* --------------------------------------------------------------------------
+   Menu lateral
+   -------------------------------------------------------------------------- */
+#sidebar {
+  background: var(--side-bg) !important;
+  box-shadow: none !important;
+  border-right: 1px solid #27272a;
+  min-width: 248px !important;
+  max-width: 248px !important;
+}
+#sidebar.active { margin-left: -248px !important; }
+
+#sidebar .sidebar-brand {
+  background: var(--side-bg) !important;
+  border-bottom: 1px solid #27272a !important;
+  padding: 18px 20px 16px !important;
+  font-size: 1rem;
+}
+#sidebar .sidebar-brand > img { width: 100%; max-width: 150px !important; height: auto; display: block; margin: 0 auto; }
+#sidebar .sidebar-brand .brand-powered {
+  margin-top: 12px !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.12em !important;
+  color: #71717a !important;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#sidebar .sidebar-brand .brand-powered img {
+  margin: 0 !important;
+  max-width: 64px !important;
+  opacity: 0.9;
+}
+
+#sidebar .sidebar-menu { padding: 12px 10px !important; }
+
+#sidebar .sidebar-menu li a {
+  padding: 9px 12px !important;
+  margin: 1px 0;
+  border-left: 0 !important;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  color: var(--side-text) !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+  position: relative;
+}
+#sidebar .sidebar-menu li a i {
+  margin-right: 12px !important;
+  font-size: 0.95rem !important;
+  width: 20px !important;
+  color: #71717a !important; /* ignora cores soltas nos icones */
+}
+#sidebar .sidebar-menu li a:hover {
+  background: var(--side-bg-2) !important;
+  color: var(--side-text-strong) !important;
+  border-left: 0 !important;
+}
+#sidebar .sidebar-menu li a:hover i { color: #d4d4d8 !important; }
+
+#sidebar .sidebar-menu li a.active {
+  background: #2a2a2f !important;
+  color: #fff !important;
+  border-left: 0 !important;
+}
+#sidebar .sidebar-menu li a.active i { color: #f87171 !important; }
+#sidebar .sidebar-menu li a.active::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand);
+}
+
+#sidebar .menu-header {
+  padding: 18px 12px 6px !important;
+  font-size: 0.68rem !important;
+  color: #52525b !important;
+  letter-spacing: 0.1em !important;
+  font-weight: 600 !important;
+}
+#sidebar .menu-header-toggle { margin-top: 0 !important; }
+#sidebar .menu-header-toggle:hover { color: var(--side-text) !important; }
+
+@media (max-width: 768px) {
+  #sidebar { margin-left: -248px !important; }
+  #sidebar.active { margin-left: 0 !important; }
+}
+
+/* --------------------------------------------------------------------------
+   Barra superior e rodape
+   -------------------------------------------------------------------------- */
+.top-navbar {
+  padding: 10px 28px !important;
+  min-height: 60px;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: saturate(180%) blur(8px);
+}
+.btn-toggle { font-size: 1.15rem !important; color: var(--muted) !important; padding: 6px 8px; border-radius: var(--radius-sm); }
+.btn-toggle:hover { background: var(--surface-2) !important; color: var(--ink) !important; }
+
+.user-profile-nav h6 { font-size: 0.85rem !important; font-weight: 600 !important; color: var(--ink) !important; }
+.user-profile-nav small { font-size: 0.75rem; }
+.user-avatar {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 0.9rem !important;
+  background: var(--ink) !important;
+  box-shadow: none !important;
+}
+#notificationBellToggle {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+#notificationBellToggle .badge { font-size: 0.58rem !important; }
+.top-navbar .dropdown.me-2 { margin-right: 14px !important; }
+#notificationBellToggle:hover { background: var(--surface-2); }
+#notificationBellToggle .fa-bell { font-size: 1rem !important; color: var(--muted) !important; }
+
+.main-content { padding: 28px !important; }
+@media (max-width: 768px) {
+  .main-content { padding: 16px !important; }
+  .top-navbar { padding: 8px 14px !important; }
+}
+
+.app-footer {
+  background: transparent !important;
+  border-top: 1px solid var(--line) !important;
+  color: var(--muted) !important;
+  font-size: 0.78rem !important;
+}
+.app-footer .build-tag { color: var(--muted) !important; }
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+.card {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-xs) !important;
+  background: var(--surface);
+}
+.card:hover { box-shadow: var(--shadow-xs) !important; }
+.card.border-0 { border: 1px solid var(--line) !important; }
+
+.card-header,
+.card .card-header {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: var(--radius) var(--radius) 0 0 !important;
+  padding: 14px 18px !important;
+  font-weight: 600;
+}
+.card-footer {
+  background: var(--surface-2) !important;
+  border-top: 1px solid var(--line) !important;
+}
+
+/* Texto dentro de cards: cor de tinta, mas sem apagar cinzas, badges e botoes */
+.card,
+.card .card-header,
+.card .card-body,
+.card .card-footer { color: var(--ink-2) !important; }
+.card :where(h1, h2, h3, h4, h5, h6, strong, th, dt) { color: var(--ink) !important; }
+.card :where(p, span, small, em, li, dd, label, td) { color: var(--ink-2) !important; }
+.card :where(a):not(.btn):not(.badge) { color: var(--brand) !important; }
+.card .text-muted, .card .text-secondary,
+.card .text-muted *, .card small.text-muted { color: var(--muted) !important; }
+.card .text-success { color: var(--ok) !important; }
+.card .text-danger { color: var(--bad) !important; }
+.card .text-warning { color: var(--warn) !important; }
+.card .text-info { color: var(--info) !important; }
+.card .text-primary { color: var(--brand) !important; }
+/* Botoes e badges dentro de cards mantem a propria cor (a regra de "tinta" acima nao vale para eles) */
+.card .btn, .card .btn :where(span, i, small, strong, em) { color: var(--bs-btn-color) !important; }
+.card .btn:hover, .card .btn:hover :where(span, i, small, strong, em) { color: var(--bs-btn-hover-color) !important; }
+.card .btn.active, .card .btn-check:checked + .btn,
+.card .btn.active :where(span, i), .card .btn-check:checked + .btn :where(span, i) { color: #fff !important; }
+.card .badge :where(span, i, small, strong) { color: inherit !important; }
+
+/* Cards que eram blocos chapados de cor viram brancos com destaque sutil */
+.card.bg-primary, .card.bg-success, .card.bg-danger,
+.card.bg-info, .card.bg-warning, .card.bg-dark, .card.bg-secondary {
+  background: var(--surface) !important;
+}
+.card.bg-primary, .card.bg-success, .card.bg-danger,
+.card.bg-info, .card.bg-warning, .card.bg-dark, .card.bg-secondary {
+  color: var(--ink-2) !important;
+}
+.card.bg-success .fs-1, .card.bg-success > .card-body i { color: var(--ok) !important; }
+.card.bg-danger .fs-1, .card.bg-danger > .card-body i { color: var(--bad) !important; }
+.card.bg-primary .fs-1, .card.bg-primary > .card-body i { color: var(--brand) !important; }
+.card.bg-info .fs-1, .card.bg-info > .card-body i { color: var(--info) !important; }
+.card.bg-warning .fs-1, .card.bg-warning > .card-body i { color: var(--warn) !important; }
+
+/* --------------------------------------------------------------------------
+   Botoes: chapados, sem gradiente, um so estilo de cantos
+   -------------------------------------------------------------------------- */
+.btn {
+  --bs-btn-font-weight: 500;
+  --bs-btn-padding-y: 0.45rem;
+  --bs-btn-padding-x: 0.9rem;
+  --bs-btn-font-size: 0.9rem;
+  border-radius: var(--radius-sm) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+.btn:active { transform: none !important; }
+.btn-sm { --bs-btn-padding-y: 0.3rem; --bs-btn-padding-x: 0.65rem; --bs-btn-font-size: 0.82rem; }
+.btn-lg { --bs-btn-padding-y: 0.6rem; --bs-btn-padding-x: 1.1rem; --bs-btn-font-size: 0.98rem; }
+.btn:focus-visible { box-shadow: 0 0 0 3px var(--brand-ring) !important; }
+
+.btn-primary {
+  --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--brand-hover); --bs-btn-hover-border-color: var(--brand-hover); --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--brand-active); --bs-btn-active-border-color: var(--brand-active);
+  --bs-btn-disabled-bg: var(--brand); --bs-btn-disabled-border-color: var(--brand);
+  background: var(--bs-btn-bg) !important;
+  border-color: var(--bs-btn-border-color) !important;
+}
+.btn-primary:hover, .btn-primary:focus { background: var(--brand-hover) !important; border-color: var(--brand-hover) !important; }
+
+/* Escuro / sucesso / perigo: chapados e um pouco mais sobrios */
+.btn-dark {
+  --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-bg: #27272a; --bs-btn-hover-border-color: #27272a;
+}
+.btn-success {
+  --bs-btn-bg: var(--ok); --bs-btn-border-color: var(--ok);
+  --bs-btn-hover-bg: #166534; --bs-btn-hover-border-color: #166534;
+  background: var(--bs-btn-bg) !important; border-color: var(--bs-btn-border-color) !important;
+}
+.btn-success:hover { background: #166534 !important; }
+.btn-danger {
+  --bs-btn-bg: var(--bad); --bs-btn-border-color: var(--bad);
+  --bs-btn-hover-bg: #b91c1c; --bs-btn-hover-border-color: #b91c1c;
+  background: var(--bs-btn-bg) !important; border-color: var(--bs-btn-border-color) !important;
+}
+.btn-danger:hover { background: #b91c1c !important; }
+.btn-warning {
+  --bs-btn-bg: #f59e0b; --bs-btn-border-color: #f59e0b; --bs-btn-color: #1c1917;
+  --bs-btn-hover-bg: #d97706; --bs-btn-hover-border-color: #d97706; --bs-btn-hover-color: #1c1917;
+  background: var(--bs-btn-bg) !important; border-color: var(--bs-btn-border-color) !important; color: #1c1917 !important;
+}
+.btn-info {
+  --bs-btn-bg: var(--surface); --bs-btn-border-color: var(--line-strong); --bs-btn-color: var(--ink-2);
+  --bs-btn-hover-bg: var(--surface-2); --bs-btn-hover-border-color: #a1a1aa; --bs-btn-hover-color: var(--ink);
+  background: var(--bs-btn-bg) !important; border-color: var(--bs-btn-border-color) !important;
+}
+
+/* Contornados: todos viram o mesmo botao secundario neutro (branco com borda),
+   so o primario/perigo mantem a cor no texto */
+.btn-outline-primary, .btn-outline-secondary, .btn-outline-dark,
+.btn-outline-info, .btn-outline-success, .btn-outline-warning, .btn-light {
+  --bs-btn-color: var(--ink-2); --bs-btn-bg: var(--surface); --bs-btn-border-color: var(--line-strong);
+  --bs-btn-hover-color: var(--ink); --bs-btn-hover-bg: var(--surface-2); --bs-btn-hover-border-color: #a1a1aa;
+  --bs-btn-active-color: var(--ink); --bs-btn-active-bg: #f4f4f5; --bs-btn-active-border-color: #a1a1aa;
+}
+.btn-outline-primary { --bs-btn-color: var(--brand); --bs-btn-hover-color: var(--brand-hover); }
+.btn-outline-danger {
+  --bs-btn-color: var(--bad); --bs-btn-bg: var(--surface); --bs-btn-border-color: #fecaca;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--bad); --bs-btn-hover-border-color: var(--bad);
+}
+.btn-check:checked + .btn-outline-primary,
+.btn-check:checked + .btn-outline-secondary,
+.btn-check:checked + .btn-outline-dark,
+.btn-outline-primary.active, .btn-outline-secondary.active, .btn-outline-dark.active {
+  background: var(--ink) !important; border-color: var(--ink) !important; color: #fff !important;
+}
+.btn-group > .btn { border-radius: 0 !important; }
+.btn-group > .btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm) !important; }
+.btn-group > .btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0 !important; }
+.btn-group > .btn:only-child { border-radius: var(--radius-sm) !important; }
+.btn.rounded-pill { border-radius: 999px !important; }
+
+/* --------------------------------------------------------------------------
+   Formularios
+   -------------------------------------------------------------------------- */
+.form-control, .form-select {
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--line-strong) !important;
+  min-height: 38px;
+  font-size: 0.92rem;
+  color: var(--ink);
+  box-shadow: none;
+}
+.form-select {
+  background-color: #fff !important;
+  background-image: var(--bs-form-select-bg-img), var(--bs-form-select-bg-icon, none) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 16px 12px !important;
+  padding-right: 2.25rem;
+}
+.form-check-input {
+  min-height: 0 !important;
+  width: 1.05em; height: 1.05em;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong) !important;
+}
+.form-check-input[type="radio"] { border-radius: 50%; }
+.form-switch .form-check-input { width: 2em; border-radius: 2em; }
+.form-control::placeholder { color: #a1a1aa; }
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px var(--brand-ring) !important;
+}
+.form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
+.form-label, label { font-weight: 500 !important; font-size: 0.86rem; color: var(--ink-2) !important; }
+.input-group .input-group-text {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--muted);
+}
+.input-group > :not(:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+.input-group > :not(:last-child):not(.dropdown-menu) { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+
+/* --------------------------------------------------------------------------
+   Tabelas
+   -------------------------------------------------------------------------- */
+.table { --bs-table-bg: transparent; --bs-table-color: var(--ink-2); border-color: var(--line); font-size: 0.9rem; }
+.table thead th,
+.card .table thead th {
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em !important;
+  color: var(--muted) !important;
+  background: var(--surface-2) !important;
+  border-bottom: 1px solid var(--line) !important;
+  white-space: nowrap;
+}
+.table > :not(caption) > * > * { padding-top: 0.7rem; padding-bottom: 0.7rem; border-color: var(--line); }
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: #fafafa; }
+.table-dark, .table thead.table-dark th, .table .table-dark th {
+  --bs-table-bg: var(--surface-2) !important;
+  --bs-table-color: var(--muted) !important;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+}
+.table-light, thead.table-light th { --bs-table-bg: var(--surface-2); }
+
+/* --------------------------------------------------------------------------
+   Badges, alertas, dropdowns, paginacao
+   -------------------------------------------------------------------------- */
+.badge { font-weight: 600; font-size: 0.72rem; letter-spacing: 0.01em; padding: 0.35em 0.6em; border-radius: 6px; }
+.badge.rounded-pill { border-radius: 999px; }
+.badge.bg-success, .badge.text-bg-success { background: var(--ok-soft) !important; color: var(--ok) !important; }
+.badge.bg-danger, .badge.text-bg-danger { background: var(--bad-soft) !important; color: #b91c1c !important; }
+.badge.bg-warning, .badge.text-bg-warning { background: var(--warn-soft) !important; color: var(--warn) !important; }
+.badge.bg-info, .badge.text-bg-info { background: var(--info-soft) !important; color: var(--info) !important; }
+.badge.bg-primary, .badge.text-bg-primary { background: var(--brand-soft) !important; color: var(--brand) !important; }
+.badge.bg-secondary, .badge.text-bg-secondary { background: #f4f4f5 !important; color: var(--ink-2) !important; }
+.badge.bg-dark, .badge.text-bg-dark { background: var(--ink) !important; color: #fff !important; }
+.badge.bg-light, .badge.text-bg-light { background: #f4f4f5 !important; color: var(--ink-2) !important; }
+.card .badge.bg-success, .card .badge.text-bg-success { color: var(--ok) !important; }
+.card .badge.bg-danger, .card .badge.text-bg-danger { color: #b91c1c !important; }
+.card .badge.bg-warning, .card .badge.text-bg-warning { color: var(--warn) !important; }
+.card .badge.bg-info, .card .badge.text-bg-info { color: var(--info) !important; }
+.card .badge.bg-primary, .card .badge.text-bg-primary { color: var(--brand) !important; }
+.card .badge.bg-secondary, .card .badge.text-bg-secondary,
+.card .badge.bg-light, .card .badge.text-bg-light { color: var(--ink-2) !important; }
+.card .badge.bg-dark, .card .badge.text-bg-dark { color: #fff !important; }
+/* Contador do sino continua vermelho forte */
+#notificationBadge { background: var(--bad) !important; color: #fff !important; }
+
+.m3-badge-primary { background: var(--brand-soft); border-color: #f3cfd2; color: var(--brand); }
+
+.alert { border: 1px solid var(--line) !important; border-radius: var(--radius) !important; box-shadow: none !important; font-size: 0.9rem; }
+.alert-success { background: var(--ok-soft); border-color: #c6e7d0 !important; color: #14532d; }
+.alert-danger { background: var(--bad-soft); border-color: #f8c9c9 !important; color: #7f1d1d; }
+.alert-warning { background: var(--warn-soft); border-color: #f5ddb4 !important; color: #78350f; }
+.alert-info, .alert-primary { background: var(--surface); border-color: var(--line) !important; color: var(--ink-2); }
+
+.dropdown-menu {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-md) !important;
+  padding: 6px;
+  font-size: 0.9rem;
+}
+.dropdown-item { border-radius: 6px; padding: 7px 10px; }
+.dropdown-item:active { background: var(--brand); }
+
+.pagination .page-link { border-radius: var(--radius-sm) !important; border-color: var(--line); color: var(--ink-2); margin: 0 2px; }
+.pagination .page-item.active .page-link { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.nav-tabs .nav-link.active, .nav-pills .nav-link.active { font-weight: 600; }
+.nav-pills .nav-link.active { background: var(--ink); }
+.nav-tabs .nav-link { color: var(--muted); }
+.nav-tabs .nav-link.active { color: var(--ink); }
+
+.modal-content { border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-md); }
+.modal-header { border-bottom: 1px solid var(--line); }
+.modal-header.bg-primary, .modal-header.bg-dark, .modal-header.bg-success,
+.modal-header.bg-danger, .modal-header.bg-info {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+.modal-header.bg-primary .btn-close-white, .modal-header.bg-dark .btn-close-white,
+.modal-header.bg-success .btn-close-white, .modal-header.bg-danger .btn-close-white,
+.modal-header.bg-info .btn-close-white { filter: none; }
+.modal-header.text-white, .modal-header.text-white * { color: var(--ink) !important; }
+
+.m3-top-progress { background: var(--brand) !important; height: 2px; }
+
+/* --------------------------------------------------------------------------
+   Componentes do design system (m3-*) alinhados ao tema
+   -------------------------------------------------------------------------- */
+.m3-page-header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 0 4px !important;
+  align-items: flex-end !important;
+}
+.m3-page-title { font-size: 1.45rem !important; font-weight: 650 !important; color: var(--ink) !important; letter-spacing: -0.02em; }
+.m3-page-title i { color: var(--muted) !important; font-size: 0.9em; margin-right: 4px; }
+.m3-page-subtitle { color: var(--muted) !important; font-size: 0.9rem !important; }
+.m3-page-header :where(h1, h2, h3, h4, p, span, small) { color: inherit; }
+.m3-section-title { font-size: 0.98rem !important; font-weight: 600 !important; color: var(--ink) !important; }
+.m3-kpi-card { border-radius: var(--radius) !important; border-color: var(--line) !important; }
+.m3-kpi-label { font-size: 0.74rem !important; color: var(--muted) !important; font-weight: 500; }
+.m3-kpi-value { font-size: 1.45rem !important; font-weight: 650 !important; color: var(--ink) !important; letter-spacing: -0.02em; }
+.m3-soft-note {
+  border: 1px solid var(--line) !important;
+  border-left: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink-2) !important;
+}
+.m3-pill { border-color: var(--line) !important; color: var(--ink-2) !important; font-weight: 500 !important; }
+.m3-table-head { border-bottom: 1px solid var(--line) !important; padding: 14px 18px !important; }
+.m3-empty { padding: 2.5rem 1rem !important; }
+.m3-empty i { color: #a1a1aa !important; font-size: 1.8rem !important; }
+.m3-filter-card { border-color: var(--line) !important; border-radius: var(--radius) !important; }
+
+/* Cabecalho de pagina simples, reutilizavel em telas novas */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 22px;
+}
+.page-head h1 { font-size: 1.45rem; margin: 0; }
+.page-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+.page-head .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Indicadores (KPIs) */
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 18px 16px;
+  height: 100%;
+  box-shadow: var(--shadow-xs);
+}
+.kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+.kpi-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; background: #f4f4f5; color: var(--ink-2);
+}
+.kpi-icon.is-ok { background: var(--ok-soft); color: var(--ok); }
+.kpi-icon.is-bad { background: var(--bad-soft); color: var(--bad); }
+.kpi-icon.is-brand { background: var(--brand-soft); color: var(--brand); }
+.kpi-icon.is-info { background: var(--info-soft); color: var(--info); }
+.kpi-icon.is-warn { background: var(--warn-soft); color: var(--warn); }
+.kpi-value { font-size: 1.6rem; font-weight: 650; color: var(--ink); letter-spacing: -0.025em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi-value.is-bad { color: var(--bad); }
+.kpi-help { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.kpi-link { display: inline-block; margin-top: 10px; font-size: 0.82rem; font-weight: 500; text-decoration: none; }
+
+/* Atalhos do portal */
+.shortcut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.shortcut {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; text-decoration: none; color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.shortcut:hover { border-color: #a1a1aa; box-shadow: var(--shadow-xs); color: inherit; }
+.shortcut-icon {
+  flex: 0 0 36px; width: 36px; height: 36px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #f4f4f5; color: var(--ink-2); font-size: 0.95rem;
+}
+.shortcut-title { display: block; font-weight: 600; font-size: 0.92rem; color: var(--ink); }
+.shortcut-desc { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 1px; }
+.shortcut-arrow { margin-left: auto; color: #d4d4d8; font-size: 0.8rem; transition: color 0.15s ease, transform 0.15s ease; }
+.shortcut:hover .shortcut-arrow { color: var(--ink-2); transform: translateX(2px); }
+.shortcut.is-featured { border-color: var(--brand); }
+.shortcut.is-featured .shortcut-icon { background: var(--brand); color: #fff; }
+.section-label {
+  font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); margin: 28px 0 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut, .shortcut-arrow { transition: none !important; }
+}
+
+/* Selects com .form-control (sem .form-select) tambem mostram a seta */
+select.form-control:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2371717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 14px 10px !important;
+  padding-right: 2.25rem;
+}
+
+/* ==========================================================================
+   Fluidez
+   ========================================================================== */
+
+/* Troca de pagina suave (Chrome/Edge): menu e barra superior ficam parados,
+   so o conteudo faz um fade curto, em vez do "pisca branco" a cada clique. */
+@view-transition { navigation: auto; }
+#sidebar { view-transition-name: app-sidebar; }
+.top-navbar { view-transition-name: app-topbar; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.14s; }
+
+/* A mascara que borrava a tela durante o carregamento nao e mais usada */
+.m3-page-mask { display: none !important; }
+
+/* Interacoes respondem na hora ao toque/clique */
+a, button, .btn, [data-href], .shortcut { touch-action: manipulation; }
+.btn:active:not(:disabled) { filter: brightness(0.96); }
+
+/* Foco visivel e consistente para quem usa teclado */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.form-control:focus-visible, .form-select:focus-visible { outline: none; }
+
+/* Linhas de tabela que abrem o registro */
+tr[data-href] { cursor: pointer; }
+tr[data-href]:hover > * { background-color: #fafafa !important; }
+tr[data-href]:focus-visible { outline-offset: -2px; }
+
+/* Indicadores e atalhos clicaveis */
+a.kpi { display: block; text-decoration: none; color: inherit; transition: border-color 0.15s ease; }
+a.kpi:hover { border-color: #a1a1aa; }
+
+/* ==========================================================================
+   Assertividade
+   ========================================================================== */
+
+/* Avisos do sistema (salvo, excluido, erro...) no canto, sem empurrar a tela */
+.flash-stack {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.flash-stack .alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 40px 12px 14px;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-left: 3px solid var(--muted) !important;
+  box-shadow: var(--shadow-md) !important;
+  color: var(--ink) !important;
+  font-size: 0.9rem;
+  animation: flashIn 0.18s ease-out;
+}
+.flash-stack .alert .btn-close { padding: 14px; font-size: 0.7rem; }
+.flash-stack .flash-icon { margin-top: 2px; font-size: 1rem; }
+.flash-stack .alert-success { border-left-color: var(--ok) !important; }
+.flash-stack .alert-success .flash-icon { color: var(--ok); }
+.flash-stack .alert-danger { border-left-color: var(--bad) !important; }
+.flash-stack .alert-danger .flash-icon { color: var(--bad); }
+.flash-stack .alert-warning { border-left-color: #d97706 !important; }
+.flash-stack .alert-warning .flash-icon { color: #d97706; }
+.flash-stack .alert-info .flash-icon { color: var(--info); }
+@keyframes flashIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 768px) {
+  .flash-stack { top: 64px; right: 16px; left: 16px; width: auto; }
+}
+
+/* Botao desabilitado deixa claro que nao da para clicar */
+.btn:disabled, .btn.disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Acoes de excluir/perigo ficam discretas ate o mouse passar */
+.table .btn-outline-danger { border-color: var(--line-strong); color: var(--muted); }
+.table .btn-outline-danger:hover { background: var(--bad); border-color: var(--bad); color: #fff; }
+.card .table .btn-outline-danger:not(:hover), .card .table .btn-outline-danger:not(:hover) i { color: var(--muted) !important; }
+
+/* Estado vazio com chamada para acao */
+.m3-empty .btn { margin-top: 12px; }
+
+/* Dica de atalho de teclado */
+.kbd-hint {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted); background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .flash-stack .alert { animation: none; }
+}
+
+/* Linha de lead atrasado: fundo suave em vez do vermelho do Bootstrap */
+.table-danger, .table-danger > * { --bs-table-bg: #fef6f6 !important; --bs-table-color: var(--ink-2) !important; }

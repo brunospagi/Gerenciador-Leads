@@ -1,31 +1,17 @@
 {% extends 'base_portal.html' %}
 {% load static %}
 
-{% block content %}
-<style>
-    .welcome-card { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border-radius: 16px; border: none; }
-    .section-title-dashboard { font-size: 1.1rem; font-weight: 700; color: #334155; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 10px; }
-    .system-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-    .system-item {
-        background: #ffffff; border-radius: 12px; padding: 20px; display: flex; align-items: flex-start;
-        justify-content: space-between; text-decoration: none; color: inherit; border: 1px solid #e2e8f0;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative; overflow: hidden;
-    }
-    .system-item:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); border-color: #cbd5e1; }
-    .system-item::before {
-        content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-        background-color: var(--item-color, #e2e8f0); border-radius: 12px 0 0 12px;
-    }
-    .system-name { font-weight: 600; font-size: 1.05rem; margin-bottom: 4px; display: block; color: #1e293b; }
-    .system-desc { font-size: 0.85rem; color: #64748b; }
-    .system-icon-wrapper {
-        width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-        font-size: 1.3rem; background-color: var(--icon-bg, #f1f5f9); color: var(--item-color, #64748b);
-    }
-</style>
+{% block title %}Início{% endblock %}
 
+{% block content %}
 <div class="container-fluid p-0">
+
+    <div class="page-head">
+        <div>
+            <h1>Olá, {{ user.first_name|default:user.username }}</h1>
+            <p>{% now "l, d \d\e F" %} · Acesse rapidamente os módulos do sistema.</p>
+        </div>
+    </div>
 
     {% if banners %}
     <div class="card p-0 mb-4 border-0 overflow-hidden shadow-sm rounded-4" style="max-height: 400px;">
@@ -54,50 +40,41 @@
             <button class="carousel-control-next" type="button" data-bs-target="#portalCarousel" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span></button>
         </div>
     </div>
-    {% else %}
-    <div class="card welcome-card mb-4 shadow-sm">
-        <div class="card-body p-4 d-flex align-items-center justify-content-between">
-            <div>
-                <h3 class="fw-bold mb-1">Olá, {{ user.get_full_name|default:user.username }}!</h3>
-                <p class="mb-0 opacity-75">Bem-vindo ao CRM Spagi.</p>
-            </div>
-            <div class="d-none d-md-block opacity-50"><i class="fas fa-layer-group fa-4x"></i></div>
-        </div>
-    </div>
     {% endif %}
 
     {% if module_access.ponto %}
-    <div class="mb-5">
-        <div class="system-grid">
-            <a href="{% url 'controle_ponto:relogio' %}" class="system-item" style="--item-color: #10b981; --icon-bg: #d1fae5; border: 2px solid #10b981;">
-                <div>
-                    <span class="system-name fw-bold text-success">Bater Ponto Agora</span>
-                    <span class="system-desc">Registro de presença com IA e GPS</span>
-                </div>
-                <div class="system-icon-wrapper text-success"><i class="fas fa-fingerprint fa-lg"></i></div>
+    <div class="mb-2">
+        <div class="shortcut-grid">
+            <a href="{% url 'controle_ponto:relogio' %}" class="shortcut is-featured">
+                <span class="shortcut-icon"><i class="fas fa-fingerprint"></i></span>
+                <span><span class="shortcut-title">Bater Ponto Agora</span><span class="shortcut-desc">Registro de presença com IA e GPS</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
         </div>
     </div>
     {% endif %}
 
     {% if module_access.distribuicao %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-bullhorn text-info"></i> Central de Distribuição</h4>
-        <div class="system-grid">
-            <a href="{% url 'painel-distribuicao' %}" class="system-item" style="--item-color: #0dcaf0; --icon-bg: #cff4fc;">
-                <div><span class="system-name">Entrada de Leads</span><span class="system-desc">Cadastrar e distribuir</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-random"></i></div>
+    <div>
+        <h2 class="section-label">Central de Distribuição</h2>
+        <div class="shortcut-grid">
+            <a href="{% url 'painel-distribuicao' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-random"></i></span>
+                <span><span class="shortcut-title">Entrada de Leads</span><span class="shortcut-desc">Cadastrar e distribuir</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% if module_access.relatorios %}
-            <a href="{% url 'relatorio-distribuicao' %}" class="system-item" style="--item-color: #0dcaf0; --icon-bg: #cff4fc;">
-                <div><span class="system-name">Relatório Leads</span><span class="system-desc">Métricas de entrada</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-chart-line"></i></div>
+            <a href="{% url 'relatorio-distribuicao' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-chart-line"></i></span>
+                <span><span class="shortcut-title">Relatório Leads</span><span class="shortcut-desc">Métricas de entrada</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.clientes %}
-            <a href="{% url 'cliente_list' %}" class="system-item" style="--item-color: #64748b; --icon-bg: #f1f5f9;">
-                <div><span class="system-name">Ver Todos</span><span class="system-desc">Listagem geral</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-list"></i></div>
+            <a href="{% url 'cliente_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-list"></i></span>
+                <span><span class="shortcut-title">Ver Todos</span><span class="shortcut-desc">Listagem geral</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
         </div>
@@ -105,49 +82,55 @@
     {% endif %}
 
     {% if module_access.clientes %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-users text-primary"></i> Gestão de Clientes</h4>
-        <div class="system-grid">
-            <a href="{% url 'cliente_list' %}" class="system-item" style="--item-color: #3b82f6; --icon-bg: #eff6ff;">
-                <div><span class="system-name">Painel de Clientes</span><span class="system-desc">Gestão completa de leads</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-address-book"></i></div>
+    <div>
+        <h2 class="section-label">Gestão de Clientes</h2>
+        <div class="shortcut-grid">
+            <a href="{% url 'cliente_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-address-book"></i></span>
+                <span><span class="shortcut-title">Painel de Clientes</span><span class="shortcut-desc">Gestão completa de leads</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
-            <a href="{% url 'cliente_atrasados_list' %}" class="system-item" style="--item-color: #f59e0b; --icon-bg: #fef3c7;">
-                <div><span class="system-name">Pendências</span><span class="system-desc">Clientes atrasados</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-clock"></i></div>
+            <a href="{% url 'cliente_atrasados_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-clock"></i></span>
+                <span><span class="shortcut-title">Pendências</span><span class="shortcut-desc">Clientes atrasados</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
-            <a href="{% url 'cliente_create' %}" class="system-item" style="--item-color: #10b981; --icon-bg: #d1fae5;">
-                <div><span class="system-name">Novo Cadastro</span><span class="system-desc">Adicionar lead rápido</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-user-plus"></i></div>
+            <a href="{% url 'cliente_create' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-user-plus"></i></span>
+                <span><span class="shortcut-title">Novo Cadastro</span><span class="shortcut-desc">Adicionar lead rápido</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
         </div>
     </div>
     {% endif %}
 
     {% if module_access.marketing_ia %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-bullhorn" style="color:#d946ef;"></i> Marketing IA</h4>
-        <div class="system-grid">
-            <a href="{% url 'marketing_veiculo_list' %}" class="system-item" style="--item-color: #d946ef; --icon-bg: #fae8ff;">
-                <div><span class="system-name">Estoque e Posts</span><span class="system-desc">Gerar fotos e legendas com IA</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-magic"></i></div>
+    <div>
+        <h2 class="section-label">Marketing IA</h2>
+        <div class="shortcut-grid">
+            <a href="{% url 'marketing_veiculo_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-magic"></i></span>
+                <span><span class="shortcut-title">Estoque e Posts</span><span class="shortcut-desc">Gerar fotos e legendas com IA</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
         </div>
     </div>
     {% endif %}
 
     {% if module_access.financeiro %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-money-bill-wave text-success"></i> Gestão Financeira</h4>
-        <div class="system-grid">
-            <a href="{% url 'financeiro:lista_transacoes' %}" class="system-item" style="--item-color: #10b981; --icon-bg: #d1fae5;">
-                <div><span class="system-name">Contas e Despesas</span><span class="system-desc">Lançamento e fluxo</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-wallet"></i></div>
+    <div>
+        <h2 class="section-label">Gestão Financeira</h2>
+        <div class="shortcut-grid">
+            <a href="{% url 'financeiro:lista_transacoes' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-wallet"></i></span>
+                <span><span class="shortcut-title">Contas e Despesas</span><span class="shortcut-desc">Lançamento e fluxo</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% if module_access.relatorios and user.profile.nivel_acesso == 'ADMIN' or module_access.relatorios and user.is_superuser %}
-            <a href="{% url 'financeiro:relatorio_dre' %}" class="system-item" style="--item-color: #0ea5e9; --icon-bg: #e0f2fe;">
-                <div><span class="system-name">Relatório DRE</span><span class="system-desc">Balanço e lucro do mês</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-chart-pie"></i></div>
+            <a href="{% url 'financeiro:relatorio_dre' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-chart-pie"></i></span>
+                <span><span class="shortcut-title">Relatório DRE</span><span class="shortcut-desc">Balanço e lucro do mês</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
         </div>
@@ -155,55 +138,63 @@
     {% endif %}
 
     {% if module_access.vendas or module_access.financiamentos or module_access.documentos or module_access.autorizacoes or module_access.clientes or module_access.avaliacoes or module_access.usuarios_admin or module_access.credenciais %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-tools text-secondary"></i> Ferramentas e Utilitários</h4>
-        <div class="system-grid">
+    <div>
+        <h2 class="section-label">Ferramentas e Utilitários</h2>
+        <div class="shortcut-grid">
             {% if module_access.credenciais %}
-            <a href="{% url 'credencial_list' %}" class="system-item" style="--item-color: #ec4899; --icon-bg: #fce7f3;">
-                <div><span class="system-name">Senhas / Acessos</span><span class="system-desc">Bancos e portais</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-key"></i></div>
+            <a href="{% url 'credencial_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-key"></i></span>
+                <span><span class="shortcut-title">Senhas / Acessos</span><span class="shortcut-desc">Bancos e portais</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.vendas %}
-            <a href="{% url 'venda_produto_list' %}" class="system-item" style="--item-color: #14b8a6; --icon-bg: #ccfbf1;">
-                <div><span class="system-name">Vendas Extras</span><span class="system-desc">Seguro, garantia e desp.</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-tags"></i></div>
+            <a href="{% url 'venda_produto_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-tags"></i></span>
+                <span><span class="shortcut-title">Vendas Extras</span><span class="shortcut-desc">Seguro, garantia e desp.</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.financiamentos %}
-            <a href="{% url 'financiamentos_kanban' %}" class="system-item" style="--item-color: #6366f1; --icon-bg: #e0e7ff;">
-                <div><span class="system-name">Mesa de Financiamento</span><span class="system-desc">Gestão de fichas</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-university"></i></div>
+            <a href="{% url 'financiamentos_kanban' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-university"></i></span>
+                <span><span class="shortcut-title">Mesa de Financiamento</span><span class="shortcut-desc">Gestão de fichas</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.documentos %}
-            <a href="{% url 'procuracao_list' %}" class="system-item" style="--item-color: #8b5cf6; --icon-bg: #ede9fe;">
-                <div><span class="system-name">Documentos</span><span class="system-desc">Gerador de procurações</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-file-contract"></i></div>
+            <a href="{% url 'procuracao_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-file-contract"></i></span>
+                <span><span class="shortcut-title">Documentos</span><span class="shortcut-desc">Gerador de procurações</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.autorizacoes %}
-            <a href="{% url 'autorizacao_list' %}" class="system-item" style="--item-color: #8b5cf6; --icon-bg: #ede9fe;">
-                <div><span class="system-name">Autorizações</span><span class="system-desc">Concessões e reparos</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-file-signature"></i></div>
+            <a href="{% url 'autorizacao_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-file-signature"></i></span>
+                <span><span class="shortcut-title">Autorizações</span><span class="shortcut-desc">Concessões e reparos</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.clientes %}
-            <a href="{% url 'calendario' %}" class="system-item" style="--item-color: #334155; --icon-bg: #f1f5f9;">
-                <div><span class="system-name">Calendário</span><span class="system-desc">Agenda de contatos</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-calendar-alt"></i></div>
+            <a href="{% url 'calendario' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-calendar-alt"></i></span>
+                <span><span class="shortcut-title">Calendário</span><span class="shortcut-desc">Agenda de contatos</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.avaliacoes %}
-            <a href="{% url 'gerador_anuncio' %}" class="system-item" style="--item-color: #06b6d4; --icon-bg: #cffafe;">
-                <div><span class="system-name">Gerador IA</span><span class="system-desc">Criar anúncios de venda</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-robot"></i></div>
+            <a href="{% url 'gerador_anuncio' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-robot"></i></span>
+                <span><span class="shortcut-title">Gerador IA</span><span class="shortcut-desc">Criar anúncios de venda</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
             {% if module_access.relatorios and module_access.vendas and user.is_superuser or module_access.relatorios and module_access.vendas and user.profile.nivel_acesso == 'ADMIN' %}
-            <a href="{% url 'venda_produto_relatorio' %}" class="system-item" style="--item-color: #ef4444; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Relatórios de Vendas</span><span class="system-desc">Métricas de vendas extras</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-chart-line"></i></div>
+            <a href="{% url 'venda_produto_relatorio' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-chart-line"></i></span>
+                <span><span class="shortcut-title">Relatórios de Vendas</span><span class="shortcut-desc">Métricas de vendas extras</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
         </div>
@@ -211,74 +202,81 @@
     {% endif %}
 
     {% if module_access.rh %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-briefcase text-secondary"></i> Recursos Humanos</h4>
-        <div class="system-grid">
+    <div>
+        <h2 class="section-label">Recursos Humanos</h2>
+        <div class="shortcut-grid">
             {% if user.is_superuser or user.profile.nivel_acesso == 'ADMIN' %}
-            <a href="{% url 'rh_dashboard' %}" class="system-item" style="--item-color: #ef4444; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Financeiro RH</span><span class="system-desc">Folha e pagamentos</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-file-invoice-dollar"></i></div>
+            <a href="{% url 'rh_dashboard' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-file-invoice-dollar"></i></span>
+                <span><span class="shortcut-title">Financeiro RH</span><span class="shortcut-desc">Folha e pagamentos</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
-            <a href="{% url 'controle_ponto:relatorio_mensal' %}" class="system-item" style="--item-color: #f59e0b; --icon-bg: #fef3c7;">
-                <div><span class="system-name">Auditoria de Ponto</span><span class="system-desc">Folha e mapas de GPS</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-map-marked-alt"></i></div>
+            <a href="{% url 'controle_ponto:relatorio_mensal' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-map-marked-alt"></i></span>
+                <span><span class="shortcut-title">Auditoria de Ponto</span><span class="shortcut-desc">Folha e mapas de GPS</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
-            <a href="{% if user.profile.nivel_acesso == 'ADMIN' or user.is_superuser %}{% url 'rh_dashboard' %}{% else %}{% url 'lista_funcionarios' %}{% endif %}" class="system-item" style="--item-color: #3b82f6; --icon-bg: #eff6ff;">
-                <div><span class="system-name">Gestão de Equipe</span><span class="system-desc">Cadastro de colaboradores</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-users"></i></div>
+            <a href="{% if user.profile.nivel_acesso == 'ADMIN' or user.is_superuser %}{% url 'rh_dashboard' %}{% else %}{% url 'lista_funcionarios' %}{% endif %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-users"></i></span>
+                <span><span class="shortcut-title">Gestão de Equipe</span><span class="shortcut-desc">Cadastro de colaboradores</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
         </div>
     </div>
     {% endif %}
 
     {% if user.is_superuser and module_access.relatorios or user.is_superuser and module_access.usuarios_admin or user.profile.nivel_acesso == 'ADMIN' and module_access.relatorios or user.profile.nivel_acesso == 'ADMIN' and module_access.usuarios_admin %}
-    <div class="mb-5">
-        <h4 class="section-title-dashboard"><i class="fas fa-shield-alt text-danger"></i> Administração</h4>
-        <div class="system-grid">
+    <div>
+        <h2 class="section-label">Administração</h2>
+        <div class="shortcut-grid">
             {% if module_access.relatorios %}
-            <a href="{% url 'admin_dashboard' %}" class="system-item" style="--item-color: #f59e0b; --icon-bg: #fef3c7; border: 2px solid #f59e0b;">
-                <div>
-                    <span class="system-name fw-bold text-dark">Dashboard Executivo</span>
-                    <span class="system-desc">Métricas, lucros e despesas</span>
-                </div>
-                <div class="system-icon-wrapper text-warning"><i class="fas fa-tachometer-alt fa-lg"></i></div>
+            <a href="{% url 'admin_dashboard' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-tachometer-alt"></i></span>
+                <span><span class="shortcut-title">Dashboard Executivo</span><span class="shortcut-desc">Métricas, lucros e despesas</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
 
             {% if module_access.usuarios_admin %}
-            <a href="{% url 'banner_list' %}" class="system-item" style="--item-color: #ef4444; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Gerenciar Banners</span><span class="system-desc">Imagens da home</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-images"></i></div>
+            <a href="{% url 'banner_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-images"></i></span>
+                <span><span class="shortcut-title">Gerenciar Banners</span><span class="shortcut-desc">Imagens da home</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
 
-            <a href="{% url 'tv_gestao' %}" class="system-item" style="--item-color: #dc2626; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Gerenciar TV</span><span class="system-desc">Grade, vídeos e timeline</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-tv"></i></div>
+            <a href="{% url 'tv_gestao' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-tv"></i></span>
+                <span><span class="shortcut-title">Gerenciar TV</span><span class="shortcut-desc">Grade, vídeos e timeline</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
 
-            <a href="{% url 'tv_video_display' %}" target="_blank" class="system-item" style="--item-color: #b91c1c; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Abrir TV</span><span class="system-desc">Tela de exibição ao vivo</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-play-circle"></i></div>
+            <a href="{% url 'tv_video_display' %}" target="_blank" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-play-circle"></i></span>
+                <span><span class="shortcut-title">Abrir TV</span><span class="shortcut-desc">Tela de exibição ao vivo</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
 
-            <a href="{% url 'user_list' %}" class="system-item" style="--item-color: #ef4444; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Usuários</span><span class="system-desc">Gerenciar acessos</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-users-cog"></i></div>
+            <a href="{% url 'user_list' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-users-cog"></i></span>
+                <span><span class="shortcut-title">Usuários</span><span class="shortcut-desc">Gerenciar acessos</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
 
             {% if user.is_superuser %}
-            <a href="{% url 'configuracoes_home' %}" class="system-item" style="--item-color: #dc2626; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Configurações</span><span class="system-desc">Webhooks, integrações e permissões</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-gear"></i></div>
+            <a href="{% url 'configuracoes_home' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-gear"></i></span>
+                <span><span class="shortcut-title">Configurações</span><span class="shortcut-desc">Webhooks, integrações e permissões</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
 
             {% if module_access.relatorios and module_access.clientes %}
-            <a href="{% url 'relatorio_atrasados' %}" class="system-item" style="--item-color: #ef4444; --icon-bg: #fee2e2;">
-                <div><span class="system-name">Relatório Atrasados</span><span class="system-desc">Auditoria de equipe</span></div>
-                <div class="system-icon-wrapper"><i class="fas fa-exclamation-triangle"></i></div>
+            <a href="{% url 'relatorio_atrasados' %}" class="shortcut">
+                <span class="shortcut-icon"><i class="fas fa-exclamation-triangle"></i></span>
+                <span><span class="shortcut-title">Relatório Atrasados</span><span class="shortcut-desc">Auditoria de equipe</span></span>
+                <i class="fas fa-chevron-right shortcut-arrow"></i>
             </a>
             {% endif %}
         </div>
