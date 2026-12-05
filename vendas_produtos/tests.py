@@ -1,9 +1,13 @@
+from contextlib import nullcontext
 from decimal import Decimal
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import ParametrosComissao, VendaProduto
 
@@ -169,3 +173,156 @@ class RejeitarVendaWhatsappTests(TestCase):
         mock_enviar.assert_called_once()
         args, _ = mock_enviar.call_args
         self.assertEqual(args[1]['telefone'], '41977776666')
+
+
+class VendaProdutoDuplicidadeTests(TestCase):
+    """Regressao: a guarda anti-duplo-envio antiga só olhava se já existia uma
+    venda igual criada nos últimos 25s ("olha antes de criar", sem lock nem
+    constraint) — duas requisições quase simultâneas (duplo clique rápido,
+    reenvio de rede) podiam passar as duas pela checagem antes de qualquer
+    uma terminar de gravar, duplicando a venda. Agora o idempotency_key
+    (token gerado no navegador, reenviado igual em qualquer reenvio do MESMO
+    envio) tem unique constraint no banco, que bloqueia de verdade."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username='admin_dup_venda', password='123456', email='admin_dup@teste.com',
+        )
+
+    def _dados_post(self, **overrides):
+        # GARANTIA exige valor_venda >= 1300 e a soma dos pagamentos batendo
+        # com o valor total (model.clean()) — pgto_pix igual ao valor_venda
+        # satisfaz as duas coisas nos testes abaixo.
+        valor = overrides.pop('valor_venda', '1500.00')
+        dados = {
+            'vendedor': self.admin.pk,
+            'tipo_produto': 'GARANTIA',
+            'com_desconto': 'False',
+            'cliente_nome': 'Cliente Duplicidade',
+            'origem_cliente': 'OUTRO',
+            'modelo_veiculo': 'Onix',
+            'placa': 'DUP0001',
+            'valor_venda': valor,
+            'pgto_debito': valor,
+            'data_venda': '2026-01-10',
+            'idempotency_key': 'token-teste-abc123',
+        }
+        dados.update(overrides)
+        return dados
+
+    def test_idempotency_key_e_unico_no_banco(self):
+        VendaProduto.objects.create(
+            vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente 1',
+            placa='DUP0001', valor_venda=Decimal('1000.00'), idempotency_key='token-repetido',
+        )
+        with self.assertRaises(Exception):
+            VendaProduto.objects.create(
+                vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente 2',
+                placa='DUP0002', valor_venda=Decimal('2000.00'), idempotency_key='token-repetido',
+            )
+
+    def test_varias_vendas_sem_token_nao_conflitam(self):
+        # idempotency_key nulo (fluxos que nao mandam token) nao deve colidir
+        # entre si — NULL != NULL na constraint unica.
+        VendaProduto.objects.create(
+            vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente 1',
+            placa='DUP0003', valor_venda=Decimal('1000.00'),
+        )
+        VendaProduto.objects.create(
+            vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente 2',
+            placa='DUP0004', valor_venda=Decimal('2000.00'),
+        )
+        self.assertEqual(VendaProduto.objects.count(), 2)
+
+    def test_reenvio_com_mesmo_token_nao_duplica(self):
+        self.client.force_login(self.admin)
+        dados = self._dados_post()
+
+        resp1 = self.client.post(reverse('venda_produto_create'), dados)
+        self.assertEqual(resp1.status_code, 302)
+        self.assertEqual(VendaProduto.objects.filter(idempotency_key='token-teste-abc123').count(), 1)
+
+        # Simula o reenvio do MESMO formulário (duplo clique/retry) — mesmo token.
+        resp2 = self.client.post(reverse('venda_produto_create'), dados)
+        self.assertEqual(resp2.status_code, 302)
+
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 1)
+
+    def test_tokens_diferentes_permitem_duas_vendas_legitimas(self):
+        self.client.force_login(self.admin)
+
+        # Placa/valor diferentes pra não cair na checagem de janela de tempo
+        # (essa é intencional: bloqueia vendas com os MESMOS dados em poucos
+        # segundos, o que este teste não quer exercitar) — o que se quer
+        # confirmar aqui é só que tokens diferentes não geram falso positivo.
+        resp1 = self.client.post(
+            reverse('venda_produto_create'),
+            self._dados_post(idempotency_key='token-1', placa='DUP0005', valor_venda='1500.00'),
+        )
+        self.assertEqual(resp1.status_code, 302)
+        resp2 = self.client.post(
+            reverse('venda_produto_create'),
+            self._dados_post(idempotency_key='token-2', placa='DUP0006', valor_venda='2500.00'),
+        )
+        self.assertEqual(resp2.status_code, 302)
+
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 2)
+
+    def test_reenvio_depois_da_janela_de_tempo_continua_bloqueado_pelo_token(self):
+        # Retry que chega depois dos 25s da checagem por janela: quem barra é o token.
+        self.client.force_login(self.admin)
+        dados = self._dados_post()
+        self.client.post(reverse('venda_produto_create'), dados)
+        VendaProduto.objects.update(data_criacao=timezone.now() - timedelta(hours=1))
+
+        resp = self.client.post(reverse('venda_produto_create'), dados, follow=True)
+
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 1)
+        self.assertContains(resp, 'Envio duplicado detectado')
+
+    def test_corrida_entre_dois_envios_mostra_aviso_de_duplicado(self):
+        # A outra requisição do mesmo envio grava entre a checagem e o INSERT:
+        # o banco recusa (IntegrityError) e o usuário vê o aviso de duplicado.
+        self.client.force_login(self.admin)
+        dados = self._dados_post()
+
+        def outra_requisicao_ganhou(view_self, form):
+            VendaProduto.objects.create(
+                vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente Duplicidade',
+                placa='DUP0001', valor_venda=Decimal('1500.00'), idempotency_key=dados['idempotency_key'],
+            )
+            raise IntegrityError('duplicate key value violates unique constraint')
+
+        # nullcontext no lugar do atomic da view: aqui a venda "da outra
+        # requisição" precisa sobreviver ao erro (na vida real ela já foi
+        # commitada por outra conexão, fora do savepoint desta requisição).
+        with patch('django.views.generic.edit.ModelFormMixin.form_valid', outra_requisicao_ganhou), \
+                patch('vendas_produtos.views.transaction.atomic', lambda *a, **k: nullcontext()):
+            resp = self.client.post(reverse('venda_produto_create'), dados, follow=True)
+
+        self.assertContains(resp, 'Envio duplicado detectado')
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 1)
+
+    def test_erro_de_integridade_que_nao_e_duplicidade_nao_vira_aviso_de_duplicado(self):
+        # Sem venda com o token no banco, o IntegrityError é outro problema:
+        # não pode dizer "já foi registrado" (a venda não foi gravada).
+        self.client.force_login(self.admin)
+
+        def falha_qualquer(view_self, form):
+            raise IntegrityError('NOT NULL constraint failed')
+
+        with patch('django.views.generic.edit.ModelFormMixin.form_valid', falha_qualquer):
+            with self.assertRaises(IntegrityError):
+                self.client.post(reverse('venda_produto_create'), self._dados_post())
+
+        self.assertFalse(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').exists())
+
+    def test_token_fora_do_formato_e_ignorado(self):
+        # Token gigante (só vindo de requisição forjada) não pode estourar a
+        # coluna de 64 caracteres: a venda grava normalmente, sem token.
+        self.client.force_login(self.admin)
+        resp = self.client.post(reverse('venda_produto_create'), self._dados_post(idempotency_key='x' * 200))
+
+        self.assertEqual(resp.status_code, 302)
+        venda = VendaProduto.objects.get(cliente_nome='Cliente Duplicidade')
+        self.assertIsNone(venda.idempotency_key)
