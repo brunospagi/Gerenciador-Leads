@@ -5,14 +5,15 @@ from django.shortcuts import get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib import messages
 from django.utils import timezone
-from django.db import IntegrityError, transaction
 from django.db.models import Sum, Q
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.db import IntegrityError, transaction
 from datetime import datetime, timedelta
 from decimal import Decimal
 import calendar
+import re
 from dateutil.relativedelta import relativedelta
 
 from .models import VendaProduto, FechamentoMensal, ParametrosComissao
@@ -220,6 +221,20 @@ class VendaProdutoListView(ModuleActionRequiredMixin, ListView):
         context['minha_comissao'] = total_minha or 0
         return context
 
+MSG_ENVIO_DUPLICADO = "Envio duplicado detectado. O lançamento já foi registrado."
+
+# Token gerado no navegador (crypto.randomUUID = 36 caracteres; fallback ~20).
+# Limite de 48 deixa espaço pro sufixo dos adicionais (":TRANSFERENCIA") dentro
+# dos 64 do campo. Valor fora do formato é ignorado (vira None) em vez de
+# estourar o tamanho da coluna no Postgres com erro 500.
+_TOKEN_IDEMPOTENCIA_RE = re.compile(r'^[A-Za-z0-9-]{1,48}$')
+
+
+def _token_idempotencia(valor):
+    valor = (valor or '').strip()
+    return valor if _TOKEN_IDEMPOTENCIA_RE.match(valor) else None
+
+
 class VendaProdutoCreateView(ModuleActionRequiredMixin, CreateView):
     module_key = 'vendas'
     module_action = 'criar'
@@ -260,8 +275,15 @@ class VendaProdutoCreateView(ModuleActionRequiredMixin, CreateView):
         # sozinha, que tem uma corrida entre duas requisições quase
         # simultâneas passando as duas pela checagem antes de qualquer uma
         # terminar de gravar).
-        token = (self.request.POST.get('idempotency_key') or '').strip() or None
+        token = _token_idempotencia(self.request.POST.get('idempotency_key'))
         main_venda.idempotency_key = token
+
+        # Reenvio do MESMO envio (mesmo token) depois que o primeiro já gravou:
+        # responde como duplicado antes de tentar gravar (e antes de subir o
+        # comprovante de novo pro storage).
+        if token and VendaProduto.objects.filter(idempotency_key=token).exists():
+            messages.warning(self.request, MSG_ENVIO_DUPLICADO)
+            return redirect('venda_produto_list')
 
         janela = timezone.now() - timedelta(seconds=25)
         vendedor_ref = main_venda.vendedor
@@ -275,15 +297,21 @@ class VendaProdutoCreateView(ModuleActionRequiredMixin, CreateView):
             data_criacao__gte=janela,
         ).exists()
         if duplicada:
-            messages.warning(self.request, "Envio duplicado detectado. O lançamento já foi registrado.")
+            messages.warning(self.request, MSG_ENVIO_DUPLICADO)
             return redirect('venda_produto_list')
 
         try:
             with transaction.atomic():
                 response = super().form_valid(form)
         except IntegrityError:
-            messages.warning(self.request, "Envio duplicado detectado. O lançamento já foi registrado.")
-            return redirect('venda_produto_list')
+            # Só é "envio duplicado" se a venda com este token realmente existe
+            # (a outra requisição do mesmo envio ganhou a corrida). Qualquer
+            # outro erro de integridade sobe normalmente: dizer "já foi
+            # registrado" sem ter gravado faria o vendedor perder a venda.
+            if token and VendaProduto.objects.filter(idempotency_key=token).exists():
+                messages.warning(self.request, MSG_ENVIO_DUPLICADO)
+                return redirect('venda_produto_list')
+            raise
 
         if 'comprovante' in form.changed_data and main_venda.comprovante:
             _validar_comprovante_upload(main_venda, self.request)
@@ -324,7 +352,13 @@ class VendaProdutoCreateView(ModuleActionRequiredMixin, CreateView):
                             with transaction.atomic():
                                 nova_venda.save()
                         except IntegrityError:
-                            return 0
+                            # Mesmo critério da venda principal: só ignora se
+                            # o adicional deste envio já existe de fato.
+                            if nova_venda.idempotency_key and VendaProduto.objects.filter(
+                                idempotency_key=nova_venda.idempotency_key
+                            ).exists():
+                                return 0
+                            raise
                         return 1
                 return 0
             c1 = processar_adicional('GARANTIA', 'adicional_garantia', 'valor_garantia', 'metodo_garantia')

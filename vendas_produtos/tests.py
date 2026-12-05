@@ -1,9 +1,13 @@
+from contextlib import nullcontext
 from decimal import Decimal
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import ParametrosComissao, VendaProduto
 
@@ -263,3 +267,62 @@ class VendaProdutoDuplicidadeTests(TestCase):
         self.assertEqual(resp2.status_code, 302)
 
         self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 2)
+
+    def test_reenvio_depois_da_janela_de_tempo_continua_bloqueado_pelo_token(self):
+        # Retry que chega depois dos 25s da checagem por janela: quem barra é o token.
+        self.client.force_login(self.admin)
+        dados = self._dados_post()
+        self.client.post(reverse('venda_produto_create'), dados)
+        VendaProduto.objects.update(data_criacao=timezone.now() - timedelta(hours=1))
+
+        resp = self.client.post(reverse('venda_produto_create'), dados, follow=True)
+
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 1)
+        self.assertContains(resp, 'Envio duplicado detectado')
+
+    def test_corrida_entre_dois_envios_mostra_aviso_de_duplicado(self):
+        # A outra requisição do mesmo envio grava entre a checagem e o INSERT:
+        # o banco recusa (IntegrityError) e o usuário vê o aviso de duplicado.
+        self.client.force_login(self.admin)
+        dados = self._dados_post()
+
+        def outra_requisicao_ganhou(view_self, form):
+            VendaProduto.objects.create(
+                vendedor=self.admin, tipo_produto='GARANTIA', cliente_nome='Cliente Duplicidade',
+                placa='DUP0001', valor_venda=Decimal('1500.00'), idempotency_key=dados['idempotency_key'],
+            )
+            raise IntegrityError('duplicate key value violates unique constraint')
+
+        # nullcontext no lugar do atomic da view: aqui a venda "da outra
+        # requisição" precisa sobreviver ao erro (na vida real ela já foi
+        # commitada por outra conexão, fora do savepoint desta requisição).
+        with patch('django.views.generic.edit.ModelFormMixin.form_valid', outra_requisicao_ganhou), \
+                patch('vendas_produtos.views.transaction.atomic', lambda *a, **k: nullcontext()):
+            resp = self.client.post(reverse('venda_produto_create'), dados, follow=True)
+
+        self.assertContains(resp, 'Envio duplicado detectado')
+        self.assertEqual(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').count(), 1)
+
+    def test_erro_de_integridade_que_nao_e_duplicidade_nao_vira_aviso_de_duplicado(self):
+        # Sem venda com o token no banco, o IntegrityError é outro problema:
+        # não pode dizer "já foi registrado" (a venda não foi gravada).
+        self.client.force_login(self.admin)
+
+        def falha_qualquer(view_self, form):
+            raise IntegrityError('NOT NULL constraint failed')
+
+        with patch('django.views.generic.edit.ModelFormMixin.form_valid', falha_qualquer):
+            with self.assertRaises(IntegrityError):
+                self.client.post(reverse('venda_produto_create'), self._dados_post())
+
+        self.assertFalse(VendaProduto.objects.filter(cliente_nome='Cliente Duplicidade').exists())
+
+    def test_token_fora_do_formato_e_ignorado(self):
+        # Token gigante (só vindo de requisição forjada) não pode estourar a
+        # coluna de 64 caracteres: a venda grava normalmente, sem token.
+        self.client.force_login(self.admin)
+        resp = self.client.post(reverse('venda_produto_create'), self._dados_post(idempotency_key='x' * 200))
+
+        self.assertEqual(resp.status_code, 302)
+        venda = VendaProduto.objects.get(cliente_nome='Cliente Duplicidade')
+        self.assertIsNone(venda.idempotency_key)
