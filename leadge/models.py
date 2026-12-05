@@ -59,6 +59,16 @@ class TVVideo(models.Model):
         max_length=20, choices=EDITORIA_CHOICES, default='geral',
         verbose_name="Assunto das notícias",
     )
+    noticias_por_intervalo = models.PositiveSmallIntegerField(
+        default=2,
+        verbose_name="Cards de notícia por intervalo",
+        help_text="Quantas notícias (UOL/g1) aparecem em tela cheia depois dos veículos. 0 desliga os cards.",
+    )
+    weatherapi_key = models.CharField(
+        max_length=64, blank=True, default='',
+        verbose_name="Chave da WeatherAPI",
+        help_text="weatherapi.com. Se vazio, usa a variável de ambiente WEATHERAPI_KEY.",
+    )
     noticias_salvas = models.JSONField(default=list, blank=True, editable=False)
     noticias_atualizadas_em = models.DateTimeField(null=True, blank=True, editable=False)
     vitrine_ativa = models.BooleanField(

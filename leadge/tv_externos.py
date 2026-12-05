@@ -7,6 +7,7 @@ por hora e entrega para todas as TVs junto do estado.
 """
 import html
 import logging
+import os
 import re
 import xml.etree.ElementTree as ET
 from datetime import timedelta
@@ -43,35 +44,92 @@ CONDICOES = {
 }
 
 
-def obter_clima():
+def _icone_weatherapi(codigo, dia=True):
+    if codigo == 1000:
+        return 'sol' if dia else 'nuvem'
+    if codigo == 1003:
+        return 'sol-nuvem'
+    if codigo in (1006, 1009):
+        return 'nuvem'
+    if codigo in (1030, 1135, 1147):
+        return 'nevoa'
+    if codigo in (1087, 1273, 1276, 1279, 1282):
+        return 'raio'
+    if 1063 <= codigo <= 1264:
+        return 'chuva'
+    return 'nuvem'
+
+
+def _clima_weatherapi(chave):
+    """Uma chamada (previsão de 1 dia) traz o tempo agora e máxima/mínima/chuva do dia."""
+    resposta = requests.get(
+        'https://api.weatherapi.com/v1/forecast.json',
+        params={'key': chave, 'q': f'{LATITUDE},{LONGITUDE}', 'days': 1, 'lang': 'pt', 'aqi': 'no', 'alerts': 'no'},
+        timeout=8,
+    )
+    resposta.raise_for_status()
+    dados = resposta.json()
+    atual = dados.get('current') or {}
+    condicao = atual.get('condition') or {}
+    dias = (dados.get('forecast') or {}).get('forecastday') or [{}]
+    dia = dias[0].get('day') or {}
+
+    def inteiro(valor):
+        return round(valor) if isinstance(valor, (int, float)) else None
+
+    return {
+        'cidade': CIDADE,
+        'temperatura': round(atual.get('temp_c')),
+        'descricao': (condicao.get('text') or '').strip().capitalize(),
+        'icone': _icone_weatherapi(condicao.get('code'), bool(atual.get('is_day', 1))),
+        'maxima': inteiro(dia.get('maxtemp_c')),
+        'minima': inteiro(dia.get('mintemp_c')),
+        'chuva': inteiro(dia.get('daily_chance_of_rain')),
+    }
+
+
+def _clima_google(chave):
+    resposta = requests.get(
+        'https://weather.googleapis.com/v1/currentConditions:lookup',
+        params={'location.latitude': LATITUDE, 'location.longitude': LONGITUDE, 'languageCode': 'pt-BR'},
+        headers={'X-Goog-Api-Key': chave},
+        timeout=8,
+    )
+    resposta.raise_for_status()
+    bruto = resposta.json()
+    codigo = (bruto.get('weatherCondition') or {}).get('type', '')
+    descricao, icone = CONDICOES.get(codigo, ('', 'sol-nuvem'))
+    return {
+        'cidade': CIDADE,
+        'temperatura': round((bruto.get('temperature') or {}).get('degrees')),
+        'descricao': descricao,
+        'icone': icone,
+    }
+
+
+def obter_clima(config=None):
+    """
+    Clima atual, cacheado por 1 hora. Usa a WeatherAPI (chave da configuração
+    da TV ou WEATHERAPI_KEY); sem ela, cai no Google Weather se houver chave.
+    """
     chave_cache = 'tv:clima'
     dados = cache.get(chave_cache)
     if dados is not None:
         return dados
 
-    api_key = (getattr(settings, 'GOOGLE_MAPS_API_KEY', '') or '').strip()
-    if not api_key:
-        cache.set(chave_cache, {}, CACHE_FALHA)
-        return {}
-
+    chave_weatherapi = (
+        (getattr(config, 'weatherapi_key', '') or '').strip()
+        or (getattr(settings, 'WEATHERAPI_KEY', '') or os.getenv('WEATHERAPI_KEY', '') or '').strip()
+    )
+    chave_google = (getattr(settings, 'GOOGLE_MAPS_API_KEY', '') or '').strip()
     try:
-        resposta = requests.get(
-            'https://weather.googleapis.com/v1/currentConditions:lookup',
-            params={'location.latitude': LATITUDE, 'location.longitude': LONGITUDE, 'languageCode': 'pt-BR'},
-            headers={'X-Goog-Api-Key': api_key},
-            timeout=8,
-        )
-        resposta.raise_for_status()
-        bruto = resposta.json()
-        codigo = (bruto.get('weatherCondition') or {}).get('type', '')
-        descricao, icone = CONDICOES.get(codigo, ('', 'sol-nuvem'))
-        dados = {
-            'cidade': CIDADE,
-            'temperatura': round((bruto.get('temperature') or {}).get('degrees')),
-            'descricao': descricao,
-            'icone': icone,
-        }
-        cache.set(chave_cache, dados, CACHE_OK)
+        if chave_weatherapi:
+            dados = _clima_weatherapi(chave_weatherapi)
+        elif chave_google:
+            dados = _clima_google(chave_google)
+        else:
+            dados = {}
+        cache.set(chave_cache, dados, CACHE_OK if dados else CACHE_FALHA)
         return dados
     except Exception as exc:
         logger.warning('TV: falha ao buscar clima: %s', exc)
@@ -154,22 +212,91 @@ def _texto_do_feed(resposta):
     return conteudo.decode('iso-8859-1', errors='replace')
 
 
+NS_MEDIA = '{http://search.yahoo.com/mrss/}'
+NS_ATOM = '{http://www.w3.org/2005/Atom}'
+MESES = {
+    'jan': 1, 'fev': 2, 'feb': 2, 'mar': 3, 'abr': 4, 'apr': 4, 'mai': 5, 'may': 5, 'jun': 6,
+    'jul': 7, 'ago': 8, 'aug': 8, 'set': 9, 'sep': 9, 'out': 10, 'oct': 10, 'nov': 11, 'dez': 12, 'dec': 12,
+}
+RESUMO_MAX = 220
+
+
+def _data_rss(texto):
+    """pubDate em inglês (g1) ou português (UOL: "Sáb, 05 Dez 2026 15:43:26 -0300")."""
+    m = re.search(r'(\d{1,2})\s+(\w{3})\w*\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s*([+-]\d{4})?', texto or '')
+    if not m:
+        return None
+    dia, mes, ano, hh, mm, ss, tz = m.groups()
+    mes = MESES.get(mes.lower())
+    if not mes:
+        return None
+    from datetime import datetime, timezone as dt_timezone
+
+    offset = timedelta(0)
+    if tz:
+        sinal = -1 if tz[0] == '-' else 1
+        offset = sinal * timedelta(hours=int(tz[1:3]), minutes=int(tz[3:5]))
+    try:
+        return datetime(int(ano), mes, int(dia), int(hh), int(mm), int(ss), tzinfo=dt_timezone(offset)).isoformat()
+    except ValueError:
+        return None
+
+
+def _limpar(texto):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', texto or ''))).strip()
+
+
+def _resumir(texto):
+    texto = _limpar(texto)
+    if len(texto) <= RESUMO_MAX:
+        return texto
+    corte = texto[:RESUMO_MAX].rsplit(' ', 1)[0]
+    return corte.rstrip('.,;:') + '…'
+
+
+def _imagem_do_item(item):
+    media = item.find(f'{NS_MEDIA}content')
+    if media is not None and media.get('url'):
+        return media.get('url')
+    m = re.search(r'<img[^>]+src=[\'"]([^\'"]+)', item.findtext('description') or '', re.I)
+    if not m:
+        return ''
+    url = m.group(1)
+    # Miniaturas do UOL (…_142x100.jpg) são redimensionadas pelo próprio servidor deles.
+    return re.sub(r'_\d{2,4}x\d{2,4}(\.\w+)$', r'_1024x576\1', url)
+
+
 def buscar_manchetes(url, limite=POR_FONTE):
-    """Manchetes de um feed RSS. Levanta exceção se não conseguir."""
+    """
+    Notícias de um feed RSS: [{texto, resumo, imagem, link, publicado}].
+    Dá preferência às que têm foto (viram card na TV). Levanta exceção se falhar.
+    """
     resposta = requests.get(url, timeout=15, headers={'User-Agent': 'SpagiTV/1.0 (+RSS)'})
     resposta.raise_for_status()
     texto = _texto_do_feed(resposta)
     # Remove a declaração de encoding (se houver) para o ElementTree aceitar str.
     texto = re.sub(r'^\s*<\?xml[^>]*\?>', '', texto)
     raiz = ET.fromstring(texto)
-    manchetes = []
+    noticias, vistos = [], set()
     for item in raiz.iter('item'):
-        titulo = re.sub(r'\s+', ' ', html.unescape(item.findtext('title') or '')).strip()
-        if titulo and titulo not in manchetes:
-            manchetes.append(titulo)
-        if len(manchetes) >= limite:
+        titulo = _limpar(item.findtext('title'))
+        if not titulo or titulo in vistos:
+            continue
+        vistos.add(titulo)
+        noticias.append({
+            'texto': titulo,
+            'resumo': _resumir(item.findtext(f'{NS_ATOM}subtitle') or item.findtext('description')),
+            'imagem': _imagem_do_item(item),
+            'link': (item.findtext('link') or '').strip(),
+            'publicado': _data_rss(item.findtext('pubDate')),
+        })
+        if len(noticias) >= limite * 3:
             break
-    return manchetes
+    # Mantém a ordem do feed, mas prefere as com foto.
+    com_foto = [n for n in noticias if n['imagem']]
+    sem_foto = [n for n in noticias if not n['imagem']]
+    escolhidas = (com_foto + sem_foto)[:limite]
+    return [n for n in noticias if n in escolhidas]
 
 
 def _intercalar(listas):
@@ -177,7 +304,7 @@ def _intercalar(listas):
     for i in range(max((len(itens) for _, itens in listas), default=0)):
         for fonte, itens in listas:
             if i < len(itens):
-                resultado.append({'texto': itens[i], 'fonte': fonte})
+                resultado.append({**itens[i], 'fonte': fonte})
     return resultado
 
 
@@ -197,6 +324,10 @@ def atualizar_noticias(config):
     noticias = _intercalar(listas)
     if not noticias:
         return None
+    from .vitrine import gerar_qr_svg
+
+    for noticia in noticias:
+        noticia['qr'] = gerar_qr_svg(noticia.get('link'))
     agora = timezone.now()
     type(config).objects.filter(pk=config.pk).update(noticias_salvas=noticias, noticias_atualizadas_em=agora)
     config.noticias_salvas = noticias
@@ -214,6 +345,27 @@ def _noticias_portais(config):
     return [n for n in (config.noticias_salvas or []) if isinstance(n, dict) and n.get('texto')]
 
 
+def cards_de_noticias(config):
+    """Notícias em tela cheia (estilo dos anúncios). Só com UOL + g1."""
+    if getattr(config, 'fonte_noticias', '') != 'PORTAIS' or not config.noticias_por_intervalo:
+        return []
+    cards = []
+    for i, n in enumerate(_noticias_portais(config)):
+        if not (n.get('imagem') or n.get('resumo')):
+            continue
+        cards.append({
+            'tipo': 'noticia',
+            'id': f"n{i}",
+            'fonte': n.get('fonte', ''),
+            'texto': n['texto'],
+            'resumo': n.get('resumo', ''),
+            'imagem': n.get('imagem', ''),
+            'publicado': n.get('publicado'),
+            'qr': n.get('qr', ''),
+        })
+    return cards
+
+
 def montar_ticker(texto_manual, config):
     """
     Lista de {texto, fonte} para a barra da TV. O texto manual (separado por |)
@@ -224,7 +376,7 @@ def montar_ticker(texto_manual, config):
         return [{'texto': t, 'fonte': ''} for t in manual]
     fonte = getattr(config, 'fonte_noticias', 'NEWSDATA')
     if fonte == 'PORTAIS':
-        return _noticias_portais(config)
+        return [{'texto': n['texto'], 'fonte': n.get('fonte', '')} for n in _noticias_portais(config)]
     if fonte == 'NEWSDATA':
         return [{'texto': t, 'fonte': ''} for t in obter_noticias(config.newsdata_api_key)]
     return []

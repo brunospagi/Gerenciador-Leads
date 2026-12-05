@@ -13,6 +13,7 @@ class TVVideoAdmin(admin.ModelAdmin):
     list_display = ('titulo', 'last_updated')
     fields = (
         'titulo', 'video_url', 'video_mp4', 'manual_news_ticker', 'fonte_noticias', 'editoria_noticias',
+        'noticias_por_intervalo', 'weatherapi_key',
         'newsdata_api_key',
         'vitrine_ativa', 'vitrine_por_intervalo', 'vitrine_segundos',
     )

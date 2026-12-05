@@ -6,10 +6,12 @@ class TVVideoForm(forms.ModelForm):
         model = TVVideo
         fields = [
             'titulo', 'video_url', 'video_mp4', 'newsdata_api_key', 'manual_news_ticker',
-            'fonte_noticias', 'editoria_noticias',
+            'fonte_noticias', 'editoria_noticias', 'noticias_por_intervalo', 'weatherapi_key',
             'vitrine_ativa', 'vitrine_por_intervalo', 'vitrine_segundos',
         ]
         widgets = {
+            'noticias_por_intervalo': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 10}),
+            'weatherapi_key': forms.PasswordInput(render_value=True, attrs={'class': 'form-control', 'autocomplete': 'off'}),
             'fonte_noticias': forms.Select(attrs={'class': 'form-select'}),
             'editoria_noticias': forms.Select(attrs={'class': 'form-select'}),
             'vitrine_ativa': forms.CheckboxInput(attrs={'class': 'form-check-input'}),

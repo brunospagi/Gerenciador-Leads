@@ -52,6 +52,19 @@
                             </div>
                         </div>
 
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-5">
+                                <label class="form-label fw-bold" for="{{ form.noticias_por_intervalo.id_for_label }}">Cards de notícia por intervalo</label>
+                                {{ form.noticias_por_intervalo }}
+                                <small class="text-muted d-block mt-1">{{ form.noticias_por_intervalo.help_text }}</small>
+                            </div>
+                            <div class="col-sm-7">
+                                <label class="form-label fw-bold" for="{{ form.weatherapi_key.id_for_label }}">Chave da WeatherAPI (clima)</label>
+                                {{ form.weatherapi_key }}
+                                <small class="text-muted d-block mt-1">{{ form.weatherapi_key.help_text }} Fica só no servidor; a TV nunca vê a chave.</small>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
                             <label class="form-label fw-bold">Chave API NewsData <small class="text-muted fw-normal">(só se escolher NewsData acima)</small></label>
                             {{ form.newsdata_api_key }}

@@ -12,7 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         /* Tudo em rem: 1rem = 16px numa TV Full HD e escala junto em HD/4K. */
-        html { font-size: calc(100vw / 120); }
+        /* Escala pela menor dimensão: cabe em 16:9, 16:10, 4:3, HD, Full HD e 4K sem rolagem. */
+        html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
         :root {
             --brand: #9f1c24;
             --brand-soft: #e7b8bb;
@@ -29,6 +30,8 @@
             font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
+        /* Margem para TVs com overscan (corta as bordas): /tv-video/?margem=3 (em %). */
+        #tela { position: fixed; inset: var(--margem, 0); overflow: hidden; }
 
         /* ---------- palco ---------- */
         #palco { position: absolute; inset: 0 0 var(--barra) 0; overflow: hidden; background: #000; }
@@ -77,6 +80,24 @@
         .anuncio.visivel .progresso i { animation: progresso var(--dur-slide, 12s) linear forwards; }
         @keyframes progresso { to { transform: scaleX(1); } }
 
+        /* ---------- card de notícia (mesmo molde do anúncio) ---------- */
+        .noticia .foto .marca-fonte {
+            position: absolute; left: 2.5rem; top: 2.5rem; font-size: 1.6rem; font-weight: 800;
+            padding: .4rem 1rem; border-radius: .6rem; background: rgba(24,24,27,.85); border: 1px solid var(--line);
+        }
+        .noticia.sem-foto .foto { background: linear-gradient(135deg, #27272a, #18181b); }
+        .noticia.sem-foto .foto .marca-fonte { inset: 0; margin: auto; width: max-content; height: max-content; font-size: 9rem; color: #3f3f46; background: none; border: 0; }
+        .noticia h2.manchete {
+            font-size: 3.6rem; line-height: 1.12; font-weight: 800; letter-spacing: -.06rem; margin: 2.1rem 0 0;
+            display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .noticia p.resumo {
+            font-size: 1.8rem; line-height: 1.45; color: #d4d4d8; margin: 1.6rem 0 0;
+            display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .noticia .quando b { display: block; font-size: 2.4rem; font-weight: 800; }
+        .noticia .quando span { font-size: 1.5rem; color: var(--muted); }
+
         /* ---------- barra inferior ---------- */
         #barra {
             position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra);
@@ -111,6 +132,7 @@
     </style>
 </head>
 <body>
+    <div id="tela">
     <div id="palco"></div>
 
     <div id="barra">
@@ -118,6 +140,7 @@
         <div class="b-clima" id="clima" hidden></div>
         <div class="b-ticker"><div class="trilho" id="trilho"></div></div>
         <div class="b-logo"><img src="{% static 'images/logo-spagi-motors.webp' %}" alt="Spagi Motors"></div>
+    </div>
     </div>
 
     {{ estado|json_script:"tv-estado" }}
@@ -134,7 +157,7 @@
 
         var estado = JSON.parse(document.getElementById('tv-estado').textContent);
         var estadoPendente = null;
-        var posVideo = 0, posSlide = 0, slidesNoIntervalo = 0;
+        var posVideo = 0, posSlide = 0, posNoticia = 0;
         var timer = null, token = 0;
         var abertoEm = Date.now();
 
@@ -150,6 +173,21 @@
         function slidesAtivos() {
             return (estado.config.vitrine_ativa && estado.slides) ? estado.slides : [];
         }
+        function noticiasAtivas() {
+            return (estado.config.noticias_por_intervalo && estado.noticias) ? estado.noticias : [];
+        }
+
+        // Intervalo entre vídeos: N anúncios de veículos e depois M notícias.
+        var fila = [];
+        function montarIntervalo() {
+            var slides = slidesAtivos(), noticias = noticiasAtivas();
+            var nCarros = Math.min(estado.config.vitrine_por_intervalo || 3, slides.length);
+            var nNoticias = Math.min(estado.config.noticias_por_intervalo || 0, noticias.length);
+            var itens = [];
+            for (var i = 0; i < nCarros; i++) { itens.push(slides[posSlide % slides.length]); posSlide = (posSlide + 1) % slides.length; }
+            for (var j = 0; j < nNoticias; j++) { itens.push(noticias[posNoticia % noticias.length]); posNoticia = (posNoticia + 1) % noticias.length; }
+            return itens;
+        }
 
         function proximo() {
             clearTimeout(timer);
@@ -159,26 +197,26 @@
             if (estadoPendente) {
                 estado = estadoPendente;
                 estadoPendente = null;
+                posSlide = posSlide % Math.max(slidesAtivos().length, 1);
+                posNoticia = posNoticia % Math.max(noticiasAtivas().length, 1);
                 guardarMidias();
             }
 
             var videos = estado.videos || [];
-            var slides = slidesAtivos();
-            var porIntervalo = estado.config.vitrine_por_intervalo || 3;
+            if (!fila.length && !videos.length) fila = montarIntervalo();   // sem vídeo: só cards
 
-            var mostrarSlide = slides.length && (videos.length === 0 || slidesNoIntervalo > 0);
-            if (mostrarSlide) {
-                var slide = slides[posSlide % slides.length];
-                posSlide = (posSlide + 1) % slides.length;
-                slidesNoIntervalo = slidesNoIntervalo > 0 ? slidesNoIntervalo - 1 : 0;
-                mostrarAnuncio(slide, slides[posSlide % slides.length]);
+            if (fila.length) {
+                var item = fila.shift();
+                var seguinte = fila[0];
+                if (item.tipo === 'noticia') mostrarNoticia(item, seguinte);
+                else mostrarAnuncio(item, seguinte);
                 return;
             }
             if (videos.length) {
                 var video = videos[posVideo % videos.length];
                 posVideo = (posVideo + 1) % videos.length;
-                slidesNoIntervalo = slides.length ? Math.min(porIntervalo, slides.length) : 0;
-                tocarVideo(video, videos.length === 1 && !slides.length);
+                fila = montarIntervalo();
+                tocarVideo(video, videos.length === 1 && !fila.length);
                 return;
             }
             trocarCamada(el('div', 'camada aviso', 'Nenhum vídeo ou anúncio configurado. Ajuste em Gestão da TV.'));
@@ -319,12 +357,73 @@
             }, porFoto * 1000);
 
             // Já pede ao navegador a primeira foto do próximo anúncio.
-            if (seguinte && seguinte.fotos && seguinte.fotos[0]) { new Image().src = seguinte.fotos[0]; }
+            var proxima = seguinte && (seguinte.imagem || (seguinte.fotos && seguinte.fotos[0]));
+            if (proxima) { new Image().src = proxima; }
 
             timer = setTimeout(function () {
                 clearInterval(troca);
                 if (meuToken === token) proximo();
             }, dur * 1000);
+        }
+
+        function tempoAtras(iso) {
+            if (!iso) return '';
+            var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+            if (!isFinite(min) || min < 0) return '';
+            if (min < 60) return 'há ' + Math.max(min, 1) + ' min';
+            var h = Math.round(min / 60);
+            if (h < 24) return 'há ' + h + ' h';
+            var d = Math.round(h / 24);
+            return 'há ' + d + (d === 1 ? ' dia' : ' dias');
+        }
+
+        function mostrarNoticia(n, seguinte) {
+            var meuToken = token;
+            var dur = estado.config.vitrine_segundos || 12;
+            var c = el('div', 'camada anuncio noticia' + (n.imagem ? '' : ' sem-foto'));
+            c.style.setProperty('--dur-slide', dur + 's');
+            c.style.setProperty('--dur-foto', (dur + 1) + 's');
+
+            var foto = el('div', 'foto');
+            if (n.imagem) {
+                var img = el('img', 'grande ativa');
+                img.src = n.imagem; img.alt = '';
+                img.onerror = function () { c.classList.add('sem-foto'); img.remove(); };
+                foto.appendChild(img);
+            }
+            foto.appendChild(el('div', 'marca-fonte', n.fonte));
+
+            var painel = el('div', 'painel');
+            var topo = el('div', 'topo');
+            topo.appendChild(el('span', 'selo', 'Notícias · ' + n.fonte));
+            var logo = el('img'); logo.src = LOGO; logo.alt = 'Spagi Motors';
+            topo.appendChild(logo);
+            painel.appendChild(topo);
+            painel.appendChild(el('h2', 'manchete', n.texto));
+            if (n.resumo) painel.appendChild(el('p', 'resumo', n.resumo));
+            var rodape = el('div', 'rodape');
+            var quando = el('div', 'quando');
+            quando.appendChild(el('b', '', n.fonte));
+            var atras = tempoAtras(n.publicado);
+            if (atras) quando.appendChild(el('span', '', atras));
+            rodape.appendChild(quando);
+            if (n.qr) {
+                var qr = el('div', 'qr');
+                qr.innerHTML = n.qr;   // SVG gerado pelo servidor (segno)
+                qr.appendChild(el('div', '', 'Leia no celular'));
+                rodape.appendChild(qr);
+            }
+            painel.appendChild(rodape);
+
+            c.appendChild(foto);
+            c.appendChild(painel);
+            var prog = el('div', 'progresso'); prog.appendChild(el('i'));
+            c.appendChild(prog);
+            trocarCamada(c);
+
+            var proxFoto = seguinte && (seguinte.imagem || (seguinte.fotos && seguinte.fotos[0]));
+            if (proxFoto) { new Image().src = proxFoto; }
+            timer = setTimeout(function () { if (meuToken === token) proximo(); }, dur * 1000);
         }
 
         /* ---------------- barra: hora, clima, notícias ---------------- */
@@ -360,7 +459,10 @@
             var txt = el('span');
             txt.appendChild(document.createTextNode(c.descricao || ''));
             txt.appendChild(document.createElement('br'));
-            txt.appendChild(document.createTextNode(c.cidade || ''));
+            var extras = [];
+            if (c.maxima != null && c.minima != null) extras.push('↑' + c.maxima + '° ↓' + c.minima + '°');
+            if (c.chuva != null) extras.push('chuva ' + c.chuva + '%');
+            txt.appendChild(document.createTextNode(extras.length ? extras.join(' · ') : (c.cidade || '')));
             caixa.appendChild(txt);
             caixa.hidden = false;
         }
@@ -427,6 +529,34 @@
             navigator.serviceWorker.addEventListener('controllerchange', guardarMidias);
             navigator.serviceWorker.ready.then(function () { setTimeout(guardarMidias, 2000); });
         }
+
+        /* ---------------- app da TV: tela sempre ligada, tela cheia, overscan ---------------- */
+
+        var margem = parseFloat(new URLSearchParams(location.search).get('margem') || localStorage.getItem('spagi-tv-margem') || '0');
+        if (margem > 0 && margem <= 10) {
+            localStorage.setItem('spagi-tv-margem', String(margem));
+            document.getElementById('tela').style.setProperty('--margem', margem + 'vh ' + margem + 'vw');
+            document.documentElement.style.fontSize = 'min(calc(' + (100 - 2 * margem) + 'vw / 120), calc(' + (100 - 2 * margem) + 'vh / 67.5))';
+        }
+
+        var travaTela = null;
+        function manterTelaLigada() {
+            if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+            navigator.wakeLock.request('screen').then(function (t) { travaTela = t; }).catch(function () {});
+        }
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') manterTelaLigada();
+        });
+        manterTelaLigada();
+
+        // Qualquer tecla do controle ou clique coloca em tela cheia (o navegador exige um gesto).
+        function telaCheia() {
+            var d = document.documentElement;
+            if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(function () {});
+            manterTelaLigada();
+        }
+        document.addEventListener('keydown', telaCheia);
+        document.addEventListener('click', telaCheia);
 
         atualizarHora();
         setInterval(atualizarHora, 15000);

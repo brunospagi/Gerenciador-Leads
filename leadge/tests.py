@@ -211,6 +211,7 @@ class TVPaginaTests(TestCase):
             video_url='https://example.com/promo.mp4',
             titulo='Promo',
             newsdata_api_key='pub_chave_secreta',
+            weatherapi_key='weather_chave_secreta',
             manual_news_ticker='Feirão de fim de ano',
         )
 
@@ -220,6 +221,7 @@ class TVPaginaTests(TestCase):
         html = resposta.content.decode()
         self.assertNotIn('chave-google-secreta', html)
         self.assertNotIn('pub_chave_secreta', html)
+        self.assertNotIn('weather_chave_secreta', html)
         self.assertNotIn('location.reload(true)', html)
         self.assertIn('fim de ano', html)
 
@@ -300,13 +302,17 @@ class TVVitrineProgressoTests(TestCase):
 
 RSS_UOL = (
     '<rss><channel><title>UOL</title>'
-    '<item><title>Manchete UOL um</title></item>'
+    '<item><title>Manchete UOL um</title><pubDate>S\u00e1b, 05 Dez 2026 15:43:26 -0300</pubDate>'
+    '<description>&lt;img src="https://conteudo.imguol.com.br/c/x/foto_v2_142x100.jpg"&gt; Resumo do UOL</description>'
+    '<link>https://noticias.uol.com.br/um.htm</link></item>'
     '<item><title>Manchete UOL dois &amp; tr\u00eas</title></item>'
     '</channel></rss>'
 ).encode('iso-8859-1')
 RSS_G1 = (
-    "<?xml version='1.0' encoding='UTF-8'?><rss><channel>"
-    '<item><title>Manchete g1 um</title></item>'
+    "<?xml version='1.0' encoding='UTF-8'?><rss xmlns:media='http://search.yahoo.com/mrss/' xmlns:atom='http://www.w3.org/2005/Atom'><channel>"
+    '<item><title>Manchete g1 um</title><atom:subtitle>Linha fina do g1</atom:subtitle>'
+    '<media:content url="https://s2-g1.glbimg.com/foto.jpg" medium="image"/>'
+    '<pubDate>Sat, 05 Dec 2026 18:38:37 -0000</pubDate><link>https://g1.globo.com/um.ghtml</link></item>'
     '<item><title>Manchete g1 dois</title></item>'
     '<item><title>Manchete g1 tr\u00eas</title></item>'
     '</channel></rss>'
@@ -366,3 +372,48 @@ class TVNoticiasPortaisTests(TestCase):
             cache.clear()
             montar_ticker('', TVVideo.objects.get(pk=self.config.pk))
             self.assertEqual(get.call_count, 2)  # ainda válidas: não busca de novo
+
+
+    def test_card_de_noticia_tem_foto_resumo_e_data(self):
+        from .tv_externos import atualizar_noticias, cards_de_noticias
+
+        with mock.patch('leadge.tv_externos.requests.get', side_effect=self._get):
+            atualizar_noticias(self.config)
+        cards = cards_de_noticias(self.config)
+        uol, g1 = cards[0], cards[1]
+        self.assertEqual(uol['imagem'], 'https://conteudo.imguol.com.br/c/x/foto_v2_1024x576.jpg')
+        self.assertEqual(uol['resumo'], 'Resumo do UOL')
+        self.assertEqual(uol['publicado'], '2026-12-05T15:43:26-03:00')
+        self.assertEqual(g1['imagem'], 'https://s2-g1.glbimg.com/foto.jpg')
+        self.assertEqual(g1['resumo'], 'Linha fina do g1')
+        self.assertTrue(g1['qr'].startswith('<svg'))
+        # A barra recebe só texto e fonte.
+        self.assertEqual(montar_ticker('', self.config)[1], {'texto': 'Manchete g1 um', 'fonte': 'g1'})
+
+        TVVideo.objects.filter(pk=self.config.pk).update(noticias_por_intervalo=0)
+        self.config.refresh_from_db()
+        self.assertEqual(cards_de_noticias(self.config), [])
+
+
+class TVClimaWeatherAPITests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(GOOGLE_MAPS_API_KEY='')
+    def test_usa_weatherapi_com_maxima_minima_e_chuva(self):
+        config = TVVideo(weatherapi_key='chave-weather')
+        resposta = mock.Mock()
+        resposta.json.return_value = {
+            'current': {'temp_c': 22.6, 'is_day': 1, 'condition': {'text': 'parcialmente nublado', 'code': 1003}},
+            'forecast': {'forecastday': [{'day': {'maxtemp_c': 27.2, 'mintemp_c': 15.8, 'daily_chance_of_rain': 40}}]},
+        }
+        with mock.patch('leadge.tv_externos.requests.get', return_value=resposta) as get:
+            clima = obter_clima(config)
+            obter_clima(config)
+        get.assert_called_once()
+        self.assertIn('weatherapi.com', get.call_args[0][0])
+        self.assertEqual(
+            clima,
+            {'cidade': 'São José dos Pinhais', 'temperatura': 23, 'descricao': 'Parcialmente nublado',
+             'icone': 'sol-nuvem', 'maxima': 27, 'minima': 16, 'chuva': 40},
+        )
