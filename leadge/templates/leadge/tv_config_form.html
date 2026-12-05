@@ -47,6 +47,24 @@
                             {{ form.manual_news_ticker }}
                         </div>
 
+                        <hr class="my-4">
+                        <h6 class="fw-bold mb-3">Anúncios dos veículos entre os vídeos</h6>
+                        <div class="form-check form-switch mb-3">
+                            {{ form.vitrine_ativa }}
+                            <label class="form-check-label" for="{{ form.vitrine_ativa.id_for_label }}">{{ form.vitrine_ativa.label }}</label>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-bold" for="{{ form.vitrine_por_intervalo.id_for_label }}">Veículos por intervalo</label>
+                                {{ form.vitrine_por_intervalo }}
+                                <small class="text-muted d-block mt-1">{{ form.vitrine_por_intervalo.help_text }}</small>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-bold" for="{{ form.vitrine_segundos.id_for_label }}">Segundos de cada anúncio</label>
+                                {{ form.vitrine_segundos }}
+                            </div>
+                        </div>
+
                         <div class="d-flex justify-content-end gap-2">
                             <a href="{% url 'tv_gestao' %}" class="btn btn-light border">Cancelar</a>
                             <button type="submit" class="btn btn-primary">

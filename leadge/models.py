@@ -38,6 +38,19 @@ class TVVideo(models.Model):
         blank=True,
         null=True
     )
+    vitrine_ativa = models.BooleanField(
+        default=True,
+        verbose_name="Mostrar anúncios dos veículos entre os vídeos",
+    )
+    vitrine_por_intervalo = models.PositiveSmallIntegerField(
+        default=3,
+        verbose_name="Anúncios de veículos por intervalo",
+        help_text="Quantos veículos aparecem em sequência entre um vídeo e outro.",
+    )
+    vitrine_segundos = models.PositiveSmallIntegerField(
+        default=12,
+        verbose_name="Segundos de cada anúncio",
+    )
     last_updated = models.DateTimeField(
         auto_now=True,
         verbose_name="Última Atualização"
@@ -159,3 +172,40 @@ class TVProgramacaoItem(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({'Ativo' if self.ativo else 'Inativo'})"
+
+
+class TVAnuncioVeiculo(models.Model):
+    """
+    Texto do anúncio de um veículo do pátio para a TV da loja.
+
+    Gerado pelo Gemini a partir dos dados raspados do site (VeiculoAnuncio) e
+    guardado aqui para a TV não chamar a IA a cada exibição. `hash_dados`
+    guarda a "impressão digital" dos dados usados: só gera de novo quando o
+    veículo muda no site (preço, km, fotos, opcionais...).
+    """
+
+    veiculo = models.OneToOneField(
+        'marketing_ia.VeiculoAnuncio',
+        on_delete=models.CASCADE,
+        related_name='anuncio_tv',
+    )
+    nome = models.CharField(max_length=80, blank=True, verbose_name="Nome curto (ex: Honda Civic)")
+    versao = models.CharField(max_length=120, blank=True, verbose_name="Versão")
+    chamada = models.CharField(max_length=140, blank=True, verbose_name="Chamada")
+    destaques = models.JSONField(default=list, blank=True, verbose_name="Destaques (até 3)")
+    qr_svg = models.TextField(blank=True, editable=False)
+
+    exibir_na_tv = models.BooleanField(default=True, verbose_name="Mostrar na TV")
+    gerado_por_ia = models.BooleanField(default=False, editable=False)
+    modelo_ia = models.CharField(max_length=60, blank=True, editable=False)
+    hash_dados = models.CharField(max_length=64, blank=True, editable=False)
+    gerado_em = models.DateTimeField(null=True, blank=True, editable=False)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Anúncio de veículo na TV"
+        verbose_name_plural = "Anúncios de veículos na TV"
+        ordering = ['-veiculo__atualizado_em']
+
+    def __str__(self):
+        return self.nome or str(self.veiculo)
