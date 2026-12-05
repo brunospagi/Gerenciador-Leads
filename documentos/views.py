@@ -23,6 +23,11 @@ from django.contrib import messages
 logger = logging.getLogger(__name__)
 
 
+def _pode_ver_todas(user):
+    """Superusuário ou perfil ADMIN acessam procurações de todos os vendedores."""
+    return user.is_superuser or (hasattr(user, 'profile') and user.profile.nivel_acesso == 'ADMIN')
+
+
 @require_module_action('documentos', 'criar')
 @require_POST
 def procuracao_extrair_crlv(request):
@@ -98,7 +103,7 @@ class ProcuracaoListView(ModuleActionRequiredMixin, ListView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or (hasattr(user, 'profile') and user.profile.nivel_acesso == 'ADMIN'):
+        if _pode_ver_todas(user):
             return Procuracao.objects.all()
         return Procuracao.objects.filter(vendedor=user)
 
@@ -131,7 +136,7 @@ class ProcuracaoUpdateView(ModuleActionRequiredMixin, UpdateView):
     def get_object(self, *args, **kwargs):
         obj = super().get_object(*args, **kwargs)
         user = self.request.user
-        if not user.is_superuser and obj.vendedor != user:
+        if not _pode_ver_todas(user) and obj.vendedor != user:
             raise PermissionDenied("Você não tem permissão para editar este documento.")
         return obj
 
@@ -145,7 +150,7 @@ class ProcuracaoDeleteView(ModuleActionRequiredMixin, DeleteView):
     def get_object(self, *args, **kwargs):
         obj = super().get_object(*args, **kwargs)
         user = self.request.user
-        if not user.is_superuser and obj.vendedor != user:
+        if not _pode_ver_todas(user) and obj.vendedor != user:
             raise PermissionDenied("Você não tem permissão para excluir este documento.")
         return obj
 
@@ -194,7 +199,7 @@ def gerar_procuracao_pdf(request, pk):
     procuracao = get_object_or_404(Procuracao, pk=pk)
     
     user = request.user
-    if not user.is_superuser and procuracao.vendedor != user:
+    if not _pode_ver_todas(user) and procuracao.vendedor != user:
         raise PermissionDenied("Você não tem permissão para gerar este PDF.")
 
     template_path = 'documentos/procuracao_pdf_template.html'
