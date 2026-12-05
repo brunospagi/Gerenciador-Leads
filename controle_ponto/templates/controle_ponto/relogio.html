@@ -13,11 +13,55 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
 </script>
 
 <div class="container mt-4 mb-5 text-center ponto-relogio-wrap" style="max-width: 760px;">
-    <h3 class="fw-bold mb-2 text-dark">
-        <i class="fas fa-map-marker-alt text-danger me-2"></i>Ponto Seguro
-    </h3>
-    <p class="text-muted mb-3">Registro com validacao de localizacao e biometria facial.</p>
-    <div id="relogio-tempo-real" class="text-primary fw-bold mb-4 fs-5"></div>
+    <div class="ponto-head">
+        <h1 class="ponto-title">Bater ponto</h1>
+        <p class="ponto-sub">Validação por localização e reconhecimento facial</p>
+        <div id="relogio-tempo-real" class="ponto-clock" aria-live="off"></div>
+        <div class="ponto-escala">
+            Escala {{ config.horario_escala_entrada|time:"H:i" }} · tolerância de {{ config.tolerancia_atraso_minutos }} min
+        </div>
+    </div>
+
+    {# --- Resumo do dia: o que já foi batido e qual é a próxima batida --- #}
+    <div class="ponto-hoje" aria-label="Batidas de hoje">
+        <div class="ponto-step {% if ponto.entrada %}is-done{% else %}is-next{% endif %}">
+            <span class="ponto-step-dot"></span>
+            <span class="ponto-step-lbl">Entrada</span>
+            <span class="ponto-step-hora">{% if ponto.entrada %}{{ ponto.entrada|time:"H:i" }}{% else %}--:--{% endif %}</span>
+        </div>
+        <div class="ponto-step {% if ponto.saida_almoco %}is-done{% elif ponto.entrada %}is-next{% endif %}">
+            <span class="ponto-step-dot"></span>
+            <span class="ponto-step-lbl">Saída almoço</span>
+            <span class="ponto-step-hora">{% if ponto.saida_almoco %}{{ ponto.saida_almoco|time:"H:i" }}{% else %}--:--{% endif %}</span>
+        </div>
+        <div class="ponto-step {% if ponto.retorno_almoco %}is-done{% elif ponto.saida_almoco %}is-next{% endif %}">
+            <span class="ponto-step-dot"></span>
+            <span class="ponto-step-lbl">Retorno almoço</span>
+            <span class="ponto-step-hora">{% if ponto.retorno_almoco %}{{ ponto.retorno_almoco|time:"H:i" }}{% else %}--:--{% endif %}</span>
+        </div>
+        <div class="ponto-step {% if ponto.saida %}is-done{% elif ponto.retorno_almoco %}is-next{% endif %}">
+            <span class="ponto-step-dot"></span>
+            <span class="ponto-step-lbl">Saída</span>
+            <span class="ponto-step-hora">{% if ponto.saida %}{{ ponto.saida|time:"H:i" }}{% else %}--:--{% endif %}</span>
+        </div>
+    </div>
+    {% if ponto.saida %}
+    <div class="ponto-completo"><i class="fas fa-check-circle me-1"></i> Jornada de hoje completa. Bom descanso!</div>
+    {% endif %}
+
+    {% if not foto_url %}
+    <div class="ponto-bloqueio">
+        <i class="fas fa-user-lock"></i>
+        <div>
+            <strong>Você ainda não pode bater ponto por aqui</strong>
+            <span>Sua foto de referência não está cadastrada no RH. Peça ao RH para cadastrar a foto e tente novamente.</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="ai-status" class="alert alert-warning shadow-sm mb-3">
+        <i class="fas fa-spinner fa-spin"></i> Solicitando localização GPS...
+    </div>
 
     <div class="card shadow-sm rounded-4 border-0" id="mainCard" style="display:none; {% if not foto_url %}opacity:0.5;pointer-events:none;{% endif %}">
         <div class="card-body p-4">
@@ -26,11 +70,11 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                     <div class="ft-intro-logo">
                         <i class="fas fa-user-shield"></i> SPAGI ID
                     </div>
-                    <h5 class="fw-bold mb-2"><i class="fas fa-user-check text-primary me-1"></i> Verificacao de identidade</h5>
+                    <h5 class="fw-bold mb-2"><i class="fas fa-user-check text-primary me-1"></i> Verificação de identidade</h5>
                     <p class="text-muted mb-3">Enquadre o rosto no oval. Quando estiver pronto, toque em "Estou pronto".</p>
                     <div class="ft-intro-checks mb-3">
-                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> usuario presente</div>
-                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> Captura automatica</div>
+                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> usuário presente</div>
+                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> Captura automática</div>
                         <div class="ft-check-pill"><i class="fas fa-check-circle"></i> Identidade verificada</div>
                     </div>
                 </div>
@@ -42,7 +86,7 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
 
             <div id="detecaoSection" style="display:none;">
                 <div class="alert alert-light border text-start mb-3 ft-sequence-box">
-                    <div class="fw-semibold mb-2"><i class="fas fa-shield-alt text-primary me-1"></i> Sequencia de validacao</div>
+                    <div class="fw-semibold mb-2"><i class="fas fa-shield-alt text-primary me-1"></i> Sequência de validação</div>
                     <div class="ft-sequence-list">
                         <div class="ft-sequence-item" id="flowPresenca">
                             <span class="ft-sequence-icon"><i class="fas fa-camera"></i></span>
@@ -55,7 +99,7 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                         <div class="ft-sequence-item" id="flowLiveness">
                             <span class="ft-sequence-icon"><i class="fas fa-face-smile"></i></span>
                             <div class="ft-sequence-text">
-                                <strong>Captura automatica</strong>
+                                <strong>Captura automática</strong>
                                 <small id="flowLivenessText">Aguardando rosto alinhado</small>
                             </div>
                             <span class="ft-sequence-state pending" id="flowLivenessState"><i class="far fa-circle"></i></span>
@@ -64,25 +108,25 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                             <span class="ft-sequence-icon"><i class="fas fa-id-card"></i></span>
                             <div class="ft-sequence-text">
                                 <strong>Comparar com cadastro</strong>
-                                <small id="flowMatchText">Aguardando comparacao facial</small>
+                                <small id="flowMatchText">Aguardando comparação facial</small>
                             </div>
                             <span class="ft-sequence-state pending" id="flowMatchState"><i class="far fa-circle"></i></span>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <span id="chipPresenca" class="badge rounded-pill bg-secondary-subtle text-secondary">Presenca: aguardando</span>
+                        <span id="chipPresenca" class="badge rounded-pill bg-secondary-subtle text-secondary">Presença: aguardando</span>
                         <span id="chipLiveness" class="badge rounded-pill bg-secondary-subtle text-secondary">Captura: aguardando</span>
                         <span id="chipMatch" class="badge rounded-pill bg-secondary-subtle text-secondary">Face Match: aguardando</span>
                     </div>
                     <div class="small text-muted mt-2">
-                        Etapas: Presenca, Captura, Upload, Processamento e Resultado.
+                        Etapas: Presença, Captura, Upload, Processamento e Resultado.
                     </div>
                     <div class="mt-3">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Progresso da validacao</span>
+                            <span>Progresso da validação</span>
                             <span id="progressLabel">0%</span>
                         </div>
-                        <div class="progress" role="progressbar" aria-label="Progresso validacao facial" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress" role="progressbar" aria-label="Progresso validação facial" aria-valuemin="0" aria-valuemax="100">
                             <div id="validationProgressBar" class="progress-bar bg-primary" style="width: 0%"></div>
                         </div>
                     </div>
@@ -156,12 +200,12 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                         </svg>
                         <h5 class="fw-bold mb-0" id="resultadoTitulo">Identidade validada</h5>
                     </div>
-                    <p id="resultadoMensagem" class="mb-2">validacao concluida.</p>
+                    <p id="resultadoMensagem" class="mb-2">Validação concluída.</p>
                     <small id="resultadoDetalhe" class="text-muted"></small>
                 </div>
                 <div class="ft-result-checks mb-3" id="resultChecks">
-                    <div class="ft-result-item"><i class="fas fa-check-circle"></i> usuario presente</div>
-                    <div class="ft-result-item"><i class="fas fa-check-circle"></i> Captura automatica</div>
+                    <div class="ft-result-item"><i class="fas fa-check-circle"></i> usuário presente</div>
+                    <div class="ft-result-item"><i class="fas fa-check-circle"></i> Captura automática</div>
                     <div class="ft-result-item"><i class="fas fa-check-circle"></i> Identidade verificada</div>
                 </div>
                 <div class="d-flex gap-2">
@@ -176,7 +220,7 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                     <div class="fw-bold mb-1">Validação biométrica não reconhecida 3 vezes</div>
                     <div class="small mb-2">Você pode seguir com validação manual por foto estática.</div>
                     <button type="button" class="btn btn-warning fw-bold" onclick="ativarFluxoManual()">
-                        Usar validacao manual
+                        Usar validação manual
                     </button>
                 </div>
                 <div class="ft-screen-brand">Spagi<span>ID</span></div>
@@ -184,20 +228,20 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
 
             <div id="batidaSection" style="display:none;">
                 <div class="alert alert-success text-start mb-3">
-                    <i class="fas fa-check-circle me-1"></i> Identidade validada. Agora selecione a batida.
+                    <i class="fas fa-check-circle me-1"></i> Identidade validada. Toque na batida destacada para registrar.
                 </div>
                 <div class="d-grid gap-2">
-                    <button id="btnEntrada" class="btn btn-lg fw-bold text-white btn-success py-3" onclick="tirarFoto('entrada','Entrada')" disabled>
+                    <button id="btnEntrada" class="btn btn-lg btn-batida" onclick="tirarFoto('entrada','Entrada')" disabled>
                         Entrada {% if ponto.entrada %}({{ ponto.entrada|time:"H:i" }}){% endif %}
                     </button>
-                    <button id="btnSaidaAlmoco" class="btn btn-lg fw-bold text-white btn-warning py-3" onclick="tirarFoto('saida_almoco','Saida Almoco')" disabled>
-                        Saida Almoco {% if ponto.saida_almoco %}({{ ponto.saida_almoco|time:"H:i" }}){% endif %}
+                    <button id="btnSaidaAlmoco" class="btn btn-lg btn-batida" onclick="tirarFoto('saida_almoco','Saída Almoço')" disabled>
+                        Saída Almoço {% if ponto.saida_almoco %}({{ ponto.saida_almoco|time:"H:i" }}){% endif %}
                     </button>
-                    <button id="btnRetornoAlmoco" class="btn btn-lg fw-bold text-white btn-info py-3" onclick="tirarFoto('retorno_almoco','Retorno Almoco')" disabled>
-                        Retorno Almoco {% if ponto.retorno_almoco %}({{ ponto.retorno_almoco|time:"H:i" }}){% endif %}
+                    <button id="btnRetornoAlmoco" class="btn btn-lg btn-batida" onclick="tirarFoto('retorno_almoco','Retorno Almoço')" disabled>
+                        Retorno Almoço {% if ponto.retorno_almoco %}({{ ponto.retorno_almoco|time:"H:i" }}){% endif %}
                     </button>
-                    <button id="btnSaida" class="btn btn-lg fw-bold text-white btn-danger py-3" onclick="tirarFoto('saida','Saida Final')" disabled>
-                        Saida Final {% if ponto.saida %}({{ ponto.saida|time:"H:i" }}){% endif %}
+                    <button id="btnSaida" class="btn btn-lg btn-batida" onclick="tirarFoto('saida','Saída Final')" disabled>
+                        Saída Final {% if ponto.saida %}({{ ponto.saida|time:"H:i" }}){% endif %}
                     </button>
                 </div>
                 <div class="ft-screen-brand">Spagi<span>ID</span></div>
@@ -209,8 +253,8 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                     <small id="lblTipoBatida" class="fw-bold"></small>
                 </div>
                 <div class="alert alert-light border text-start mb-3">
-                    <div class="fw-semibold mb-1">Prova de vida rapida</div>
-                    <small id="livenessInstruction" class="text-muted">Olhe para a camera e mantenha o rosto centralizado.</small>
+                    <div class="fw-semibold mb-1">Prova de vida rápida</div>
+                    <small id="livenessInstruction" class="text-muted">Olhe para a câmera e mantenha o rosto centralizado.</small>
                 </div>
                 <div class="rounded-4 overflow-hidden mb-4 shadow" style="height:350px;border:4px solid #0d6efd;">
                     <img id="photoPreview" style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);">
@@ -236,29 +280,15 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                 <input type="hidden" name="geo_checked_at" id="geoCheckedAtInput">
                 <div class="mt-3 text-start" id="justificativaWrapper" style="display:none;">
                     <label for="justificativaAtraso" class="form-label fw-bold">Justificativa de atraso (se houver):</label>
-                    <textarea name="justificativa_atraso" id="justificativaAtraso" rows="3" class="form-control" placeholder="Ex.: transito, consulta medica, ocorrencia no trajeto."></textarea>
+                    <textarea name="justificativa_atraso" id="justificativaAtraso" rows="3" class="form-control" placeholder="Ex.: trânsito, consulta médica, ocorrência no trajeto."></textarea>
                 </div>
             </form>
             <canvas id="canvasElement" style="display:none;"></canvas>
         </div>
     </div>
 
-    <div id="ai-status" class="alert alert-warning shadow-sm mt-3">
-        <i class="fas fa-spinner fa-spin"></i> Solicitando localizacao GPS...
-    </div>
 
-    <div class="alert alert-info shadow-sm text-start">
-        <div><strong>Escala de entrada:</strong> {{ config.horario_escala_entrada|time:"H:i" }}</div>
-        <div><strong>Tolerancia:</strong> {{ config.tolerancia_atraso_minutos }} minuto(s)</div>
-        <small>Atraso acima da Tolerancia exige justificativa e segue para homologacao.</small>
-    </div>
-
-    {% if not foto_url %}
-    <div class="alert alert-danger shadow-sm">
-        <i class="fas fa-exclamation-triangle"></i>
-        <strong>Acesso Bloqueado:</strong> Voce Nao possui foto cadastrada no RH.
-    </div>
-    {% endif %}
+    <p class="ponto-nota">Atraso acima da tolerância pede justificativa e vai para homologação do gestor.</p>
 </div>
 
 <script>
@@ -368,7 +398,7 @@ function atualizarTimerCaptura(restanteSegundos = null) {
         return;
     }
     badge.classList.remove('d-none');
-    badge.innerText = `Captura automatica em ${restanteSegundos}s`;
+    badge.innerText = `Captura automática em ${restanteSegundos}s`;
 }
 
 async function mostrarEtapaProcessamento(tipo) {
@@ -386,16 +416,16 @@ async function mostrarEtapaProcessamento(tipo) {
     if (tipo === 'process') {
         if (titulo) titulo.innerText = 'Processando identidade';
         if (subtitulo) subtitulo.innerText = 'Comparando com foto de cadastro...';
-        atualizarHint('Processando validacao de identidade...', 'warn');
+        atualizarHint('Processando validação de identidade...', 'warn');
         setChip('chipMatch', 'warn', 'Face Match: processando');
         setProgress(88);
         await esperar(3000);
         return;
     }
     if (tipo === 'done') {
-        if (titulo) titulo.innerText = 'Validacao concluida';
+        if (titulo) titulo.innerText = 'Validação concluída';
         if (subtitulo) subtitulo.innerText = 'Identidade verificada com sucesso.';
-        atualizarHint('Validacao concluida', 'ok');
+        atualizarHint('Validação concluída', 'ok');
         await esperar(1200);
     }
 }
@@ -470,7 +500,7 @@ function geoExpirado() {
 
 function validarGeoOuAtualizar() {
     if (geoAprovado && !geoExpirado()) return true;
-    alert('localizacao expirada (mais de 2 minutos). Vamos atualizar o GPS antes de continuar.');
+    alert('Localização expirada (mais de 2 minutos). Vamos atualizar o GPS antes de continuar.');
     validarGeolocalizacao();
     return false;
 }
@@ -491,14 +521,14 @@ function validarGeolocalizacao() {
     if (!navigator.geolocation) {
         geoAprovado = false;
         statusDiv.className = 'alert alert-danger';
-        statusDiv.innerHTML = 'Navegador Nao suporta Geolocalizacao.';
+        statusDiv.innerHTML = 'Navegador não suporta Geolocalização.';
         return;
     }
 
     geoRequestInFlight = true;
     let geoResolvido = false;
     statusDiv.className = 'alert alert-warning shadow-sm';
-    statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Solicitando localizacao GPS...';
+    statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Solicitando localização GPS...';
 
     const onSuccess = (position) => {
         if (geoResolvido) return;
@@ -518,16 +548,16 @@ function validarGeolocalizacao() {
         if (distanciaMetros > RAIO_PERMITIDO_METROS) {
             geoAprovado = false;
             statusDiv.className = 'alert alert-danger shadow-sm';
-            statusDiv.innerHTML = `<strong>FORA DA AREA:</strong> Voce esta a ${distanciaMetros.toFixed(0)}m da loja. Raio permitido: ${RAIO_PERMITIDO_METROS}m. <button type="button" class="btn btn-sm btn-light ms-2" onclick="validarGeolocalizacao()">Tentar novamente</button>`;
+            statusDiv.innerHTML = `<strong>FORA DA ÁREA:</strong> Você está a ${distanciaMetros.toFixed(0)}m da loja. Raio permitido: ${RAIO_PERMITIDO_METROS}m. <button type="button" class="btn btn-sm btn-light ms-2" onclick="validarGeolocalizacao()">Tentar novamente</button>`;
             document.getElementById('mainCard').style.display = 'none';
         } else {
             geoAprovado = true;
-            document.getElementById('distanciaText').innerText = `Distancia: ${distanciaMetros.toFixed(0)}m da Loja`;
+            document.getElementById('distanciaText').innerText = `Distância: ${distanciaMetros.toFixed(0)}m da Loja`;
             if (!iaInicializada) {
                 iniciarIA();
             } else {
                 statusDiv.className = 'alert alert-success shadow-sm';
-                statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Localizacao revalidada com sucesso.';
+                statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Localização revalidada com sucesso.';
                 document.getElementById('mainCard').style.display = 'block';
             }
         }
@@ -539,14 +569,14 @@ function validarGeolocalizacao() {
         geoRequestInFlight = false;
         geoAprovado = false;
         statusDiv.className = 'alert alert-danger';
-        let detalhe = 'Nao foi possivel obter a localizacao.';
-        if (error && error.code === 1) detalhe = 'Permissao de GPS negada. Libere a localizacao no navegador.';
-        else if (error && error.code === 2) detalhe = 'Localizacao indisponivel no dispositivo.';
-        else if (error && error.code === 3) detalhe = 'Tempo de localizacao esgotado.';
+        let detalhe = 'Não foi possível obter a localização.';
+        if (error && error.code === 1) detalhe = 'Permissão de GPS negada. Libere a localização no navegador.';
+        else if (error && error.code === 2) detalhe = 'Localização indisponível no dispositivo.';
+        else if (error && error.code === 3) detalhe = 'Tempo de localização esgotado.';
         statusDiv.innerHTML = `<strong>GPS:</strong> ${detalhe} <button type="button" class="btn btn-sm btn-light ms-2" onclick="validarGeolocalizacao()">Revalidar</button>`;
     };
 
-    // Alguns dispositivos/navegadores nao disparam callback de erro corretamente.
+    // Alguns dispositivos/navegadores não disparam callback de erro corretamente.
     // Este watchdog evita que o status fique travado indefinidamente em "solicitando".
     setTimeout(() => {
         if (!geoResolvido) onError({ code: 3 });
@@ -567,7 +597,7 @@ function validarGeolocalizacao() {
 }
 
 async function iniciarIA() {
-    statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Carregando validacao biometrica...';
+    statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Carregando validação biométrica...';
     try {
         const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
         await Promise.all([
@@ -584,7 +614,7 @@ async function iniciarIA() {
                 referenceDescriptor = detection.descriptor;
                 iaInicializada = true;
                 statusDiv.className = 'alert alert-success shadow-sm';
-                statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> localizacao e biometria aprovadas!';
+                statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Localização e biometria aprovadas!';
                 document.getElementById('mainCard').style.display = 'block';
                 setChip('chipMatch', 'warn', 'Face Match: referencia carregada');
                 setStep(4, 'active');
@@ -592,12 +622,12 @@ async function iniciarIA() {
                 if (fluxoFacialIniciado) ligarCamera();
             } else {
                 statusDiv.className = 'alert alert-danger';
-                statusDiv.innerHTML = 'Erro: rosto Nao identificado na foto do RH.';
+                statusDiv.innerHTML = 'Erro: rosto não identificado na foto do RH.';
             }
         }
     } catch (e) {
         statusDiv.className = 'alert alert-danger';
-        statusDiv.innerHTML = 'Erro tecnico na IA: ' + e.message;
+        statusDiv.innerHTML = 'Erro técnico na IA: ' + e.message;
     }
 }
 
@@ -612,7 +642,7 @@ function ligarCamera() {
         })
         .catch(() => {
             statusDiv.className = 'alert alert-danger';
-            statusDiv.innerHTML = 'Permita o acesso a camera.';
+            statusDiv.innerHTML = 'Permita o acesso a câmera.';
         });
 }
 
@@ -663,7 +693,7 @@ function atualizarFallbackManualUI() {
 
 function ativarFluxoManual() {
     if (!ultimaSelfieTentativaBase64) {
-        alert('Ainda nao existe selfie capturada para validacao manual. Tente novamente o reconhecimento.');
+        alert('Ainda não existe selfie capturada para validação manual. Tente novamente o reconhecimento.');
         return;
     }
     validacaoManualLiberada = true;
@@ -675,8 +705,8 @@ function ativarFluxoManual() {
     if (aprovInput) aprovInput.value = '1';
     mostrarResultadoValidacao(
         true,
-        'Validacao manual liberada.',
-        'A selfie da validacao sera reutilizada ao registrar a batida.'
+        'Validação manual liberada.',
+        'A selfie da validação será reutilizada ao registrar a batida.'
     );
     abrirBatidaSection();
 }
@@ -738,7 +768,7 @@ function mostrarResultadoValidacao(aprovado, mensagem, detalhe = '') {
     document.getElementById('processamentoSection').style.display = 'none';
     document.getElementById('resultadoSection').style.display = 'block';
     // So dispara a animacao de traco DEPOIS da secao ficar visivel: com display:none
-    // o elemento nao tem caixa de layout e a animacao CSS nunca chega a iniciar.
+    // o elemento não tem caixa de layout e a animacao CSS nunca chega a iniciar.
     dispararAnimacaoResultado(aprovado);
 }
 
@@ -747,14 +777,14 @@ async function validarIdentidadeInicial(autoMode = false) {
     if (!validarTokenOuAtualizar()) return;
     if (!validarGeoOuAtualizar()) return;
     if (!iaInicializada || !referenceDescriptor) {
-        alert('A validacao biometrica ainda esta carregando. Aguarde alguns segundos e tente novamente.');
+        alert('A validação biométrica ainda está carregando. Aguarde alguns segundos e tente novamente.');
         return;
     }
     if (!cameraLigada) {
         ligarCamera();
         await esperar(500);
         if (!cameraLigada) {
-            alert('Nao foi possivel acessar a camera.');
+            alert('Não foi possível acessar a câmera.');
             return;
         }
     }
@@ -774,13 +804,13 @@ async function validarIdentidadeInicial(autoMode = false) {
         const capturado = await aguardarRostoValidoECapturar();
         if (!capturado || !capturado.detection || !capturado.base64) {
             identidadeValidada = false;
-            setChip('chipPresenca', 'err', 'Presenca: Nao validada');
-            setChip('chipLiveness', 'err', 'Captura: Nao concluida');
+            setChip('chipPresenca', 'err', 'Presença: Não validada');
+            setChip('chipLiveness', 'err', 'Captura: Não concluída');
             setStep(1, 'err');
             setStep(2, 'err');
             setStep(3, 'err');
             setProgress(0);
-            mostrarResultadoValidacao(false, 'Nao foi possivel capturar seu rosto.', 'Centralize o rosto no oval e tente novamente.');
+            mostrarResultadoValidacao(false, 'Não foi possível capturar seu rosto.', 'Centralize o rosto no oval e tente novamente.');
             atualizarTimerCaptura(null);
             falhasBiometriaConsecutivas += 1;
             atualizarFallbackManualUI();
@@ -789,8 +819,8 @@ async function validarIdentidadeInicial(autoMode = false) {
 
         const detection = capturado.detection;
         ultimaSelfieTentativaBase64 = capturado.base64;
-        setChip('chipPresenca', 'ok', 'Presenca: usuario presente');
-        setChip('chipLiveness', 'ok', 'Captura: concluida');
+        setChip('chipPresenca', 'ok', 'Presença: usuário presente');
+        setChip('chipLiveness', 'ok', 'Captura: concluída');
         atualizarTimerCaptura(null);
         setStep(1, 'ok');
         setStep(2, 'ok');
@@ -820,7 +850,7 @@ async function validarIdentidadeInicial(autoMode = false) {
             mostrarResultadoValidacao(
                 false,
                 feedback.message || 'Comparacao facial reprovada.',
-                `Distancia: ${Number(feedback.distance || distance).toFixed(3)} | Limite: ${Number(feedback.threshold || DISTANCE_THRESHOLD).toFixed(3)}`
+                `Distância: ${Number(feedback.distance || distance).toFixed(3)} | Limite: ${Number(feedback.threshold || DISTANCE_THRESHOLD).toFixed(3)}`
             );
             falhasBiometriaConsecutivas += 1;
             atualizarFallbackManualUI();
@@ -845,8 +875,8 @@ async function validarIdentidadeInicial(autoMode = false) {
         atualizarHint('Identidade validada com sucesso!', 'ok');
         mostrarResultadoValidacao(
             true,
-            feedback.message || 'validacao concluida. Voce ja pode registrar a batida.',
-            `Distancia: ${Number(feedback.distance || distance).toFixed(3)} | Limite: ${Number(feedback.threshold || DISTANCE_THRESHOLD).toFixed(3)}`
+            feedback.message || 'Validação concluída. Você já pode registrar a batida.',
+            `Distância: ${Number(feedback.distance || distance).toFixed(3)} | Limite: ${Number(feedback.threshold || DISTANCE_THRESHOLD).toFixed(3)}`
         );
         atualizarFallbackManualUI();
     } catch (error) {
@@ -854,14 +884,14 @@ async function validarIdentidadeInicial(autoMode = false) {
         falhasBiometriaConsecutivas += 1;
         const msgErro = (error && error.message) ? String(error.message) : 'Tente novamente.';
         if (msgErro.toLowerCase().includes('liveness')) {
-            setChip('chipLiveness', 'err', 'Captura: erro tecnico');
+            setChip('chipLiveness', 'err', 'Captura: erro técnico');
             setStep(3, 'err');
         } else {
-            setChip('chipMatch', 'err', 'Face Match: erro tecnico');
+            setChip('chipMatch', 'err', 'Face Match: erro técnico');
             setStep(4, 'err');
         }
         atualizarTimerCaptura(null);
-        mostrarResultadoValidacao(false, 'Erro tecnico durante validacao.', msgErro);
+        mostrarResultadoValidacao(false, 'Erro técnico durante validação.', msgErro);
         atualizarFallbackManualUI();
     } finally {
         autoValidationInFlight = false;
@@ -885,7 +915,7 @@ function iniciarMonitorPresenca() {
                 const cy = (box.y + box.height / 2) / video.videoHeight;
                 const centralizado = Math.abs(cx - 0.5) < 0.16 && Math.abs(cy - 0.5) < 0.20;
                 if (faceArea > 0.12 && centralizado) {
-                    setChip('chipPresenca', 'ok', 'Presenca: usuario presente');
+                    setChip('chipPresenca', 'ok', 'Presença: usuário presente');
                     atualizarHint('Rosto detectado. Pode seguir.', 'ok');
                     setStep(2, 'ok');
                     setProgress(40);
@@ -896,14 +926,14 @@ function iniciarMonitorPresenca() {
                     }
                 } else {
                     atualizarTimerCaptura(null);
-                    setChip('chipPresenca', 'warn', 'Presenca: ajuste enquadramento');
+                    setChip('chipPresenca', 'warn', 'Presença: ajuste enquadramento');
                     atualizarHint('Aproxime e centralize o rosto na moldura.', 'warn');
                     setStep(2, 'active');
                     setProgress(28);
                 }
             } else {
                 atualizarTimerCaptura(null);
-                setChip('chipPresenca', 'err', 'Presenca: sem rosto detectado');
+                setChip('chipPresenca', 'err', 'Presença: sem rosto detectado');
                 atualizarHint('Enquadre seu rosto na moldura', 'warn');
                 setStep(1, 'active');
                 setStep(2, 'idle');
@@ -950,7 +980,7 @@ function confirmarPontoDireto() {
     if (!validarTokenOuAtualizar()) return;
     if (!validarGeoOuAtualizar()) return;
     if (!identidadeValidada) {
-        alert('Sua validacao de identidade nao esta ativa. Faca a validacao novamente.');
+        alert('Sua validação de identidade não está ativa. Faça a validação novamente.');
         return;
     }
 
@@ -999,7 +1029,7 @@ function atualizarObrigatoriedadeJustificativa(tipoBatida) {
     textarea.required = obrigatoria;
     textarea.placeholder = obrigatoria
         ? 'Obrigatoria para atraso de entrada. Descreva o motivo.'
-        : 'Opcional. Ex.: transito, consulta medica, ocorrencia no trajeto.';
+        : 'Opcional. Ex.: trânsito, consulta médica, ocorrência no trajeto.';
     if (label) {
         label.innerText = obrigatoria
             ? 'Justificativa de atraso (obrigatoria):'
@@ -1011,7 +1041,7 @@ async function confirmarPonto() {
     if (!validarTokenOuAtualizar()) return;
     if (!validarGeoOuAtualizar()) return;
     if (!identidadeValidada) {
-        alert('Sua validacao de identidade nao esta ativa. Faca a validacao novamente.');
+        alert('Sua validação de identidade não está ativa. Faça a validação novamente.');
         animateSectionTransition('confirmationSection', 'detecaoSection');
         return;
     }
@@ -1119,7 +1149,7 @@ async function validarLivenessRapido() {
     livenessFrameCount = 0;
     const instr = document.getElementById('livenessInstruction');
     if (instr) instr.innerText = 'Passo 1/3: mantenha o rosto centralizado.';
-    atualizarHint('validacao de Presenca em andamento...', 'warn');
+    atualizarHint('Validação de presença em andamento...', 'warn');
 
     const limiteFrames = 120;
     while (livenessFrameCount < limiteFrames) {
@@ -1148,14 +1178,14 @@ async function validarLivenessRapido() {
             if (xNorm > LIVENESS_SIDE_TOLERANCE) {
                 livenessSawRight = true;
                 atualizarHint('Liveness aprovado!', 'ok');
-                if (instr) instr.innerText = 'Prova de vida concluida com sucesso.';
+                if (instr) instr.innerText = 'Prova de vida concluída com sucesso.';
                 return true;
             }
         }
         await esperar(80);
     }
-    if (instr) instr.innerText = 'Nao foi possivel concluir. Tente novamente com boa iluminacao.';
-    atualizarHint('Liveness nao concluido', 'err');
+    if (instr) instr.innerText = 'Não foi possível concluir. Tente novamente com boa iluminação.';
+    atualizarHint('Liveness não concluído', 'err');
     return livenessSawLeft && livenessSawRight;
 }
 
@@ -1172,7 +1202,7 @@ function cancelarFoto() {
     document.getElementById('fotoBase64Input').value = '';
     animateSectionTransition('confirmationSection', 'liveCameraSection');
     const instr = document.getElementById('livenessInstruction');
-    if (instr) instr.innerText = 'Olhe para a camera e mantenha o rosto centralizado.';
+    if (instr) instr.innerText = 'Olhe para a câmera e mantenha o rosto centralizado.';
     setChip('chipLiveness', 'idle', 'Captura: aguardando');
     setChip('chipMatch', 'warn', 'Face Match: referencia carregada');
     setStep(3, 'idle');
@@ -1204,7 +1234,7 @@ function atualizarRelogio() {
     const agora = new Date();
     const data = agora.toLocaleDateString('pt-BR');
     const hora = agora.toLocaleTimeString('pt-BR');
-    document.getElementById('relogio-tempo-real').innerHTML = `<i class="fas fa-clock"></i> ${data} - ${hora}`;
+    document.getElementById('relogio-tempo-real').innerHTML = `${hora}<small class="ponto-data">${data}</small>`;
 }
 
 setInterval(atualizarRelogio, 1000);
@@ -1223,7 +1253,7 @@ setInterval(() => {
     if (geoExpirado()) {
         geoAprovado = false;
         statusDiv.className = 'alert alert-warning shadow-sm';
-        statusDiv.innerHTML = '<i class="fas fa-map-marker-alt"></i> localizacao expirada. Aguardando nova validacao de GPS.';
+        statusDiv.innerHTML = '<i class="fas fa-map-marker-alt"></i> Localização expirada. Aguardando nova validação de GPS.';
     }
 }, 10000);
 
@@ -1646,6 +1676,59 @@ document.addEventListener('DOMContentLoaded', function () {
             grid-template-columns: repeat(3, minmax(0, 1fr));
         }
     }
+
+/* ===== Ajustes de clareza (tema profissional) ===== */
+.ponto-head { margin-bottom: 18px; }
+.ponto-title { font-size: 1.35rem; font-weight: 650; margin: 0; color: var(--ink, #18181b); }
+.ponto-sub { color: var(--muted, #71717a); font-size: 0.9rem; margin: 4px 0 14px; }
+.ponto-clock { font-size: 2.6rem; font-weight: 650; letter-spacing: -0.03em; color: var(--ink, #18181b) !important; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ponto-clock .ponto-data { display: block; font-size: 0.85rem; font-weight: 500; letter-spacing: 0; color: var(--muted, #71717a); margin-top: 2px; }
+.ponto-escala { margin-top: 6px; font-size: 0.85rem; color: var(--muted, #71717a); }
+.ponto-hoje { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: #fff; border: 1px solid var(--line, #e4e4e7); border-radius: 10px; padding: 14px 6px; margin-bottom: 14px; position: relative; }
+.ponto-step { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.ponto-step + .ponto-step::before { content: ""; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: var(--line, #e4e4e7); z-index: 0; }
+.ponto-step.is-done + .ponto-step::before { background: var(--ok, #15803d); }
+.ponto-step-dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #d4d4d8; position: relative; z-index: 1; }
+.ponto-step.is-done .ponto-step-dot { background: var(--ok, #15803d); border-color: var(--ok, #15803d); }
+.ponto-step.is-next .ponto-step-dot { border-color: var(--brand, #9f1c24); box-shadow: 0 0 0 4px rgba(159,28,36,.15); }
+.ponto-step-lbl { font-size: 0.75rem; color: var(--muted, #71717a); }
+.ponto-step.is-next .ponto-step-lbl { color: var(--brand, #9f1c24); font-weight: 600; }
+.ponto-step-hora { font-size: 0.95rem; font-weight: 600; color: var(--ink, #18181b); font-variant-numeric: tabular-nums; }
+.ponto-step:not(.is-done) .ponto-step-hora { color: #a1a1aa; font-weight: 500; }
+.ponto-completo { background: var(--ok-soft, #e8f5ec); color: #14532d; border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; margin-bottom: 14px; }
+.ponto-bloqueio { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: #fff; border: 1px solid #f8c9c9; border-left: 3px solid var(--bad, #dc2626); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.ponto-bloqueio i { color: var(--bad, #dc2626); font-size: 1.1rem; margin-top: 2px; }
+.ponto-bloqueio strong { display: block; color: var(--ink, #18181b); font-size: 0.95rem; }
+.ponto-bloqueio span { display: block; color: var(--ink-2, #3f3f46); font-size: 0.86rem; margin-top: 2px; }
+.ponto-nota { font-size: 0.78rem; color: var(--muted, #71717a); margin-top: 10px; }
+#ai-status { text-align: left; font-size: 0.9rem; }
+
+/* Menos informação repetida durante a validação facial: fica a lista de etapas e a barra de progresso */
+#detecaoSection .ft-sequence-box > .d-flex.flex-wrap.gap-2,
+#detecaoSection .ft-sequence-box > .small.text-muted.mt-2,
+#detecaoSection .liveness-steps { display: none !important; }
+
+/* Batidas: só a próxima fica em destaque; as outras ficam neutras */
+.btn-batida { background: #fff !important; border: 1px solid var(--line-strong, #d4d4d8) !important; color: #a1a1aa !important; font-weight: 600 !important; padding: 16px !important; opacity: 1 !important; }
+.btn-batida:not(:disabled):not(.disabled) { background: var(--brand, #9f1c24) !important; border-color: var(--brand, #9f1c24) !important; color: #fff !important; font-size: 1.15rem; }
+.btn-batida:not(:disabled):not(.disabled):hover { background: var(--brand-hover, #851720) !important; }
+.card .btn-batida:not(:disabled):not(.disabled) { color: #fff !important; }
+.card .btn-batida:disabled { color: #a1a1aa !important; }
+@media (max-width: 576px) {
+  .ponto-clock { font-size: 2.2rem; }
+  .ponto-step-lbl { font-size: 0.68rem; text-align: center; }
+}
+
+/* Cartão da validação no padrão do sistema (sem azul solto) */
+.ponto-relogio-wrap { font-family: inherit; }
+.ponto-relogio-wrap .card { border: 1px solid var(--line, #e4e4e7) !important; border-radius: 12px !important; box-shadow: var(--shadow-xs) !important; }
+.ponto-relogio-wrap .card-body { background: #fff; }
+.ponto-relogio-wrap .ft-main-cta { background: var(--brand, #9f1c24) !important; border-color: var(--brand, #9f1c24) !important; }
+.ponto-relogio-wrap .ft-intro-logo { background: #f4f4f5; border-color: var(--line, #e4e4e7); color: var(--ink, #18181b); }
+.ponto-relogio-wrap .ft-check-pill { background: #fafafa; border-color: var(--line, #e4e4e7); color: var(--ink-2, #3f3f46); }
+.ponto-relogio-wrap .ft-screen-brand { color: #a1a1aa !important; font-size: 0.85rem !important; font-weight: 700 !important; letter-spacing: 0.02em; }
+.ponto-relogio-wrap .ft-screen-brand span { color: var(--brand, #9f1c24) !important; }
+.ponto-relogio-wrap .progress-bar.bg-primary { background: var(--brand, #9f1c24) !important; }
 </style>
 {% endblock %}
 

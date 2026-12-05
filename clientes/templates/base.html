@@ -210,7 +210,8 @@
     <script type="speculationrules">
     {"prefetch": [{"where": {"and": [
         {"selector_matches": "#sidebar a[href], a.shortcut[href]"},
-        {"not": {"selector_matches": "[target=_blank]"}}
+        {"not": {"selector_matches": "[target=_blank]"}},
+        {"not": {"href_matches": "/ponto/*"}}
     ]}, "eagerness": "moderate"}]}
     </script>
 </head>

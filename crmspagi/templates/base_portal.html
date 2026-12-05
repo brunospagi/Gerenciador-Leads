@@ -188,7 +188,8 @@
     <script type="speculationrules">
     {"prefetch": [{"where": {"and": [
         {"selector_matches": "#sidebar a[href], a.shortcut[href]"},
-        {"not": {"selector_matches": "[target=_blank]"}}
+        {"not": {"selector_matches": "[target=_blank]"}},
+        {"not": {"href_matches": "/ponto/*"}}
     ]}, "eagerness": "moderate"}]}
     </script>
 </head>
@@ -385,8 +386,8 @@
                     {% endif %}
                     <hr>
                     <div class="d-flex gap-2 mb-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="tabPendenciasPonto">Ponto</button>
-                        <button type="button" class="btn btn-sm btn-outline-warning" id="tabPendenciasVendas">Vendas</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="tabPendenciasPonto">Ponto</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="tabPendenciasVendas">Vendas</button>
                     </div>
                     <div id="pendenciasListWrap" class="border rounded p-2 bg-light" style="min-height:220px; max-height:320px; overflow:auto;"></div>
                     <div class="d-flex justify-content-between align-items-center mt-2">
@@ -488,7 +489,8 @@
                     });
                 }
 
-                let pendTipo = 'ponto';
+                // Abre na aba que tem pendencia (antes abria sempre em Ponto, mesmo vazia)
+                let pendTipo = '{% if admin_tem_pendencias_ponto %}ponto{% else %}vendas{% endif %}';
                 let pendPage = 1;
                 let pendNumPages = 1;
                 const wrap = document.getElementById('pendenciasListWrap');
@@ -498,8 +500,14 @@
                 const tabPonto = document.getElementById('tabPendenciasPonto');
                 const tabVendas = document.getElementById('tabPendenciasVendas');
 
+                function marcarAbaAtiva() {
+                    if (tabPonto) tabPonto.classList.toggle('active', pendTipo === 'ponto');
+                    if (tabVendas) tabVendas.classList.toggle('active', pendTipo === 'vendas');
+                }
+
                 async function loadPendencias() {
                     if (!wrap) return;
+                    marcarAbaAtiva();
                     wrap.innerHTML = '<div class="text-muted">Carregando...</div>';
                     try {
                         const resp = await fetch(`/ponto/pendencias/modal/?tipo=${pendTipo}&page=${pendPage}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
