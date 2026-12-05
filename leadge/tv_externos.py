@@ -85,6 +85,7 @@ def _clima_weatherapi(chave):
         'maxima': inteiro(dia.get('maxtemp_c')),
         'minima': inteiro(dia.get('mintemp_c')),
         'chuva': inteiro(dia.get('daily_chance_of_rain')),
+        'credito': 'Dados: WeatherAPI.com',
     }
 
 

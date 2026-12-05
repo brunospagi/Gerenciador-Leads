@@ -415,5 +415,5 @@ class TVClimaWeatherAPITests(TestCase):
         self.assertEqual(
             clima,
             {'cidade': 'São José dos Pinhais', 'temperatura': 23, 'descricao': 'Parcialmente nublado',
-             'icone': 'sol-nuvem', 'maxima': 27, 'minima': 16, 'chuva': 40},
+             'icone': 'sol-nuvem', 'maxima': 27, 'minima': 16, 'chuva': 40, 'credito': 'Dados: WeatherAPI.com'},
         )

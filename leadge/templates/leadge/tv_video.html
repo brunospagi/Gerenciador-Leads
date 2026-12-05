@@ -81,12 +81,24 @@
         @keyframes progresso { to { transform: scaleX(1); } }
 
         /* ---------- card de notícia (mesmo molde do anúncio) ---------- */
-        .noticia .foto .marca-fonte {
-            position: absolute; left: 2.5rem; top: 2.5rem; font-size: 1.6rem; font-weight: 800;
-            padding: .4rem 1rem; border-radius: .6rem; background: rgba(24,24,27,.85); border: 1px solid var(--line);
+        /* Selos dos portais: desenhados aqui, nas cores de cada um (não são os logotipos oficiais). */
+        .portal {
+            display: inline-flex; align-items: center; justify-content: center; font-weight: 900;
+            line-height: 1; border-radius: .45em; padding: .28em .5em .3em; letter-spacing: -.02em;
+            box-shadow: 0 .15em .6em rgba(0,0,0,.25);
         }
-        .noticia.sem-foto .foto { background: linear-gradient(135deg, #27272a, #18181b); }
-        .noticia.sem-foto .foto .marca-fonte { inset: 0; margin: auto; width: max-content; height: max-content; font-size: 9rem; color: #3f3f46; background: none; border: 0; }
+        .portal-g1 { background: #c4170c; color: #fff; text-transform: lowercase; }
+        .portal-uol { background: #ffcc00; color: #141414; letter-spacing: .02em; }
+        .noticia { --portal: #a1a1aa; }
+        .noticia.de-g1 { --portal: #c4170c; }
+        .noticia.de-uol { --portal: #ffcc00; }
+        .noticia .painel { border-left: .4rem solid var(--portal); }
+        .noticia .progresso i { background: var(--portal); }
+        .noticia .foto .portal { position: absolute; left: 2.5rem; top: 2.5rem; font-size: 2.6rem; }
+        .noticia .topo .selo { display: inline-flex; align-items: center; gap: .8rem; }
+        .noticia .topo .selo .portal { font-size: 1.25rem; }
+        .noticia.sem-foto .foto { background: radial-gradient(circle at 50% 45%, #2a2a2e, #141416); }
+        .noticia.sem-foto .foto .portal { inset: 0; margin: auto; width: max-content; height: max-content; font-size: 11rem; }
         .noticia h2.manchete {
             font-size: 3.6rem; line-height: 1.12; font-weight: 800; letter-spacing: -.06rem; margin: 2.1rem 0 0;
             display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
@@ -95,7 +107,8 @@
             font-size: 1.8rem; line-height: 1.45; color: #d4d4d8; margin: 1.6rem 0 0;
             display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
         }
-        .noticia .quando b { display: block; font-size: 2.4rem; font-weight: 800; }
+        .noticia .quando .portal { font-size: 2.2rem; }
+        .noticia .quando span { display: block; margin-top: .6rem; }
         .noticia .quando span { font-size: 1.5rem; color: var(--muted); }
 
         /* ---------- barra inferior ---------- */
@@ -108,9 +121,20 @@
         .b-hora b { font-size: 3.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
         .b-hora span { font-size: 1.3rem; color: var(--muted); margin-top: .4rem; white-space: nowrap; }
         .b-clima { padding: 0 2.25rem; gap: 1rem; border-right: 1px solid var(--line); }
-        .b-clima svg { width: 2.75rem; height: 2.75rem; }
+        /* Selo do clima: ícone branco num bloco com a cor do tempo. */
+        .b-clima .tempo {
+            width: 4.3rem; height: 4.3rem; border-radius: 1.1rem; display: flex; align-items: center; justify-content: center;
+            color: #fff; background: linear-gradient(145deg, #52525b, #27272a); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+        }
+        .b-clima .tempo svg { width: 2.7rem; height: 2.7rem; }
+        .b-clima .tempo.sol { background: linear-gradient(145deg, #fbbf24, #ea580c); }
+        .b-clima .tempo.sol-nuvem { background: linear-gradient(145deg, #f59e0b, #64748b 75%); }
+        .b-clima .tempo.nuvem, .b-clima .tempo.nevoa, .b-clima .tempo.vento { background: linear-gradient(145deg, #94a3b8, #475569); }
+        .b-clima .tempo.chuva { background: linear-gradient(145deg, #38bdf8, #1d4ed8); }
+        .b-clima .tempo.raio { background: linear-gradient(145deg, #a78bfa, #4c1d95); }
         .b-clima b { font-size: 2.4rem; font-weight: 700; }
         .b-clima span { font-size: 1.25rem; color: var(--muted); line-height: 1.3; }
+        .b-clima small { display: block; font-size: .85rem; color: #71717a; margin-top: .15rem; }
         .b-clima[hidden] { display: none !important; }
         .b-ticker {
             flex: 1; min-width: 0; overflow: hidden; position: relative;
@@ -120,11 +144,7 @@
         .b-ticker .trilho { display: inline-flex; white-space: nowrap; font-size: 2rem; font-weight: 500; will-change: transform; }
         .b-ticker .trilho span { padding-right: 1.6rem; }
         .b-ticker .trilho { align-items: center; }
-        .b-ticker .trilho b.fonte {
-            font-size: 1.05rem; font-weight: 700; letter-spacing: .04rem; color: #d4d4d8;
-            padding: .2rem .55rem; margin-right: .8rem; border-radius: .4rem;
-            background: var(--ink-2); border: 1px solid var(--line);
-        }
+        .b-ticker .trilho .portal { font-size: 1.15rem; margin-right: .8rem; box-shadow: none; }
         .b-ticker .trilho em { font-style: normal; color: var(--brand-soft); padding-right: 1.6rem; }
         @keyframes rolar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         .b-logo { padding: 0 2.5rem; border-left: 1px solid var(--line); }
@@ -366,6 +386,11 @@
             }, dur * 1000);
         }
 
+        function seloPortal(fonte) {
+            var chave = (fonte || '').toLowerCase();
+            return el('span', 'portal portal-' + chave, fonte);
+        }
+
         function tempoAtras(iso) {
             if (!iso) return '';
             var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -380,7 +405,7 @@
         function mostrarNoticia(n, seguinte) {
             var meuToken = token;
             var dur = estado.config.vitrine_segundos || 12;
-            var c = el('div', 'camada anuncio noticia' + (n.imagem ? '' : ' sem-foto'));
+            var c = el('div', 'camada anuncio noticia de-' + (n.fonte || '').toLowerCase() + (n.imagem ? '' : ' sem-foto'));
             c.style.setProperty('--dur-slide', dur + 's');
             c.style.setProperty('--dur-foto', (dur + 1) + 's');
 
@@ -391,11 +416,13 @@
                 img.onerror = function () { c.classList.add('sem-foto'); img.remove(); };
                 foto.appendChild(img);
             }
-            foto.appendChild(el('div', 'marca-fonte', n.fonte));
+            foto.appendChild(seloPortal(n.fonte));
 
             var painel = el('div', 'painel');
             var topo = el('div', 'topo');
-            topo.appendChild(el('span', 'selo', 'Notícias · ' + n.fonte));
+            var selo = el('span', 'selo', 'Notícias');
+            selo.appendChild(seloPortal(n.fonte));
+            topo.appendChild(selo);
             var logo = el('img'); logo.src = LOGO; logo.alt = 'Spagi Motors';
             topo.appendChild(logo);
             painel.appendChild(topo);
@@ -403,7 +430,7 @@
             if (n.resumo) painel.appendChild(el('p', 'resumo', n.resumo));
             var rodape = el('div', 'rodape');
             var quando = el('div', 'quando');
-            quando.appendChild(el('b', '', n.fonte));
+            quando.appendChild(seloPortal(n.fonte));
             var atras = tempoAtras(n.publicado);
             if (atras) quando.appendChild(el('span', '', atras));
             rodape.appendChild(quando);
@@ -441,20 +468,23 @@
         }
 
         var ICONES = {
-            'sol': '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-            'sol-nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#fbbf24" d="M8 3v1.5M3.5 8H2M4.5 4.5l1 1M12.5 5.5l-1 1"/><circle stroke="#fbbf24" cx="8" cy="8" r="3"/><path stroke="#e4e4e7" fill="#18181b" d="M17.5 20H8a4 4 0 1 1 .7-7.9A5 5 0 0 1 18 13a3.5 3.5 0 0 1-.5 7z"/></svg>',
-            'nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>',
-            'chuva': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#60a5fa" d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
-            'raio': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#fbbf24" d="M12 14l-2 4h4l-2 4"/></svg>',
-            'nevoa': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M2 13h18M6 17h14"/></svg>',
-            'vento': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
+            'sol': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+            'sol-nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2.5V4M3.5 8H2M4.5 4.5l1 1M12.5 5.5l-1 1"/><path d="M5.2 9.6A3 3 0 0 1 10.7 7"/><path d="M17.5 20H8a4 4 0 1 1 .7-7.9A5 5 0 0 1 18 13a3.5 3.5 0 0 1-.5 7z"/></svg>',
+            'nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>',
+            'chuva': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+            'raio': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path d="M12 14l-2 4h4l-2 4"/></svg>',
+            'nevoa': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M2 13h18M6 17h14"/></svg>',
+            'vento': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
         };
 
         function mostrarClima() {
             var c = estado.clima || {};
             var caixa = document.getElementById('clima');
             if (c.temperatura == null) { caixa.hidden = true; return; }
-            caixa.innerHTML = ICONES[c.icone] || ICONES['sol-nuvem'];
+            caixa.textContent = '';
+            var tile = el('div', 'tempo ' + (ICONES[c.icone] ? c.icone : 'sol-nuvem'));
+            tile.innerHTML = ICONES[c.icone] || ICONES['sol-nuvem'];
+            caixa.appendChild(tile);
             caixa.appendChild(el('b', '', c.temperatura + '°'));
             var txt = el('span');
             txt.appendChild(document.createTextNode(c.descricao || ''));
@@ -463,6 +493,7 @@
             if (c.maxima != null && c.minima != null) extras.push('↑' + c.maxima + '° ↓' + c.minima + '°');
             if (c.chuva != null) extras.push('chuva ' + c.chuva + '%');
             txt.appendChild(document.createTextNode(extras.length ? extras.join(' · ') : (c.cidade || '')));
+            if (c.credito) txt.appendChild(el('small', '', c.credito));   // exigido no plano grátis da WeatherAPI
             caixa.appendChild(txt);
             caixa.hidden = false;
         }
@@ -481,7 +512,7 @@
             for (var vez = 0; vez < 2; vez++) {
                 itens.forEach(function (n) {
                     if (typeof n === 'string') n = { texto: n, fonte: '' };
-                    if (n.fonte) trilho.appendChild(el('b', 'fonte', n.fonte));
+                    if (n.fonte) trilho.appendChild(seloPortal(n.fonte));
                     trilho.appendChild(el('span', '', n.texto));
                     trilho.appendChild(el('em', '', '•'));
                 });
