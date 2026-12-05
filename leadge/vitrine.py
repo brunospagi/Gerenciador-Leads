@@ -210,6 +210,7 @@ def gerar_qr_svg(url):
     buffer = io.BytesIO()
     segno.make(url, error='m').save(
         buffer, kind='svg', scale=4, border=2, dark='#18181b', light='#ffffff', xmldecl=False, svgns=True,
+        omitsize=True,   # só viewBox: o QR acompanha o tamanho do card em qualquer tela
     )
     return buffer.getvalue().decode('utf-8')
 

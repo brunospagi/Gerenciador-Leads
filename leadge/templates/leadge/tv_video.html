@@ -14,6 +14,7 @@
         /* Tudo em rem: 1rem = 16px numa TV Full HD e escala junto em HD/4K. */
         /* Escala pela menor dimensão: cabe em 16:9, 16:10, 4:3, HD, Full HD e 4K sem rolagem. */
         html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
+        @supports (height: 100dvh) { html { font-size: min(calc(100dvw / 120), calc(100dvh / 67.5)); } }
         :root {
             --brand: #9f1c24;
             --brand-soft: #e7b8bb;
@@ -357,6 +358,7 @@
             if (s.qr) {
                 var qr = el('div', 'qr');
                 qr.innerHTML = s.qr;   // SVG gerado pelo servidor (segno), não vem do site
+                escalarQr(qr);
                 qr.appendChild(el('div', '', 'Fotos e condições'));
                 rodape.appendChild(qr);
             }
@@ -387,6 +389,17 @@
                 clearInterval(troca);
                 if (meuToken === token) proximo();
             }, dur * 1000);
+        }
+
+        // QRs salvos antes vinham com largura/altura fixas e sem viewBox: em tela menor o
+        // desenho era cortado. Com o viewBox ele encolhe junto com o card.
+        function escalarQr(caixa) {
+            var svg = caixa.querySelector('svg');
+            if (!svg || svg.getAttribute('viewBox')) return;
+            var w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+            if (w && h) svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
         }
 
         function seloPortal(fonte) {
@@ -440,6 +453,7 @@
             if (n.qr) {
                 var qr = el('div', 'qr');
                 qr.innerHTML = n.qr;   // SVG gerado pelo servidor (segno)
+                escalarQr(qr);
                 qr.appendChild(el('div', '', 'Leia no celular'));
                 rodape.appendChild(qr);
             }
@@ -572,16 +586,29 @@
             document.getElementById('tela').classList.toggle('sem-barra', estado.config.barra === false);
         }
 
+        // Escala pelo espaço que sobra de verdade na janela (innerWidth/innerHeight), e não por
+        // 100vh: em navegador de TV, com barra de endereço ou em modo "app", o vh costuma contar
+        // a altura da tela inteira e o rodapé dos cards ficava cortado embaixo.
         function aplicarMargem() {
             aplicarBarra();
             var margem = parseFloat(margemDaUrl !== null ? margemDaUrl : (estado.config.margem || 0));
             if (!(margem > 0 && margem <= 10)) margem = 0;
-            document.getElementById('tela').style.setProperty('--margem', margem ? margem + 'vh ' + margem + 'vw' : '0');
-            document.documentElement.style.fontSize = margem
-                ? 'min(calc(' + (100 - 2 * margem) + 'vw / 120), calc(' + (100 - 2 * margem) + 'vh / 67.5))'
-                : '';
+            var vv = window.visualViewport;
+            var largura = (vv ? vv.width : window.innerWidth) || document.documentElement.clientWidth;
+            var altura = (vv ? vv.height : window.innerHeight) || document.documentElement.clientHeight;
+            var mx = largura * margem / 100, my = altura * margem / 100;
+            var tela = document.getElementById('tela');
+            tela.style.inset = 'auto';
+            tela.style.left = mx + 'px';
+            tela.style.top = my + 'px';
+            tela.style.width = (largura - 2 * mx) + 'px';
+            tela.style.height = (altura - 2 * my) + 'px';
+            var rem = Math.min((largura - 2 * mx) / 120, (altura - 2 * my) / 67.5);
+            document.documentElement.style.fontSize = rem.toFixed(3) + 'px';
         }
         aplicarMargem();
+        window.addEventListener('resize', aplicarMargem);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', aplicarMargem);
 
         var travaTela = null;
         function manterTelaLigada() {
