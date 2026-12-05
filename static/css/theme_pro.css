@@ -672,3 +672,107 @@ select.form-control:not([multiple]):not([size]) {
   background-size: 14px 10px !important;
   padding-right: 2.25rem;
 }
+
+/* ==========================================================================
+   Fluidez
+   ========================================================================== */
+
+/* Troca de pagina suave (Chrome/Edge): menu e barra superior ficam parados,
+   so o conteudo faz um fade curto, em vez do "pisca branco" a cada clique. */
+@view-transition { navigation: auto; }
+#sidebar { view-transition-name: app-sidebar; }
+.top-navbar { view-transition-name: app-topbar; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.14s; }
+
+/* A mascara que borrava a tela durante o carregamento nao e mais usada */
+.m3-page-mask { display: none !important; }
+
+/* Interacoes respondem na hora ao toque/clique */
+a, button, .btn, [data-href], .shortcut { touch-action: manipulation; }
+.btn:active:not(:disabled) { filter: brightness(0.96); }
+
+/* Foco visivel e consistente para quem usa teclado */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.form-control:focus-visible, .form-select:focus-visible { outline: none; }
+
+/* Linhas de tabela que abrem o registro */
+tr[data-href] { cursor: pointer; }
+tr[data-href]:hover > * { background-color: #fafafa !important; }
+tr[data-href]:focus-visible { outline-offset: -2px; }
+
+/* Indicadores e atalhos clicaveis */
+a.kpi { display: block; text-decoration: none; color: inherit; transition: border-color 0.15s ease; }
+a.kpi:hover { border-color: #a1a1aa; }
+
+/* ==========================================================================
+   Assertividade
+   ========================================================================== */
+
+/* Avisos do sistema (salvo, excluido, erro...) no canto, sem empurrar a tela */
+.flash-stack {
+  position: fixed;
+  top: 72px;
+  right: 20px;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.flash-stack .alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 40px 12px 14px;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-left: 3px solid var(--muted) !important;
+  box-shadow: var(--shadow-md) !important;
+  color: var(--ink) !important;
+  font-size: 0.9rem;
+  animation: flashIn 0.18s ease-out;
+}
+.flash-stack .alert .btn-close { padding: 14px; font-size: 0.7rem; }
+.flash-stack .flash-icon { margin-top: 2px; font-size: 1rem; }
+.flash-stack .alert-success { border-left-color: var(--ok) !important; }
+.flash-stack .alert-success .flash-icon { color: var(--ok); }
+.flash-stack .alert-danger { border-left-color: var(--bad) !important; }
+.flash-stack .alert-danger .flash-icon { color: var(--bad); }
+.flash-stack .alert-warning { border-left-color: #d97706 !important; }
+.flash-stack .alert-warning .flash-icon { color: #d97706; }
+.flash-stack .alert-info .flash-icon { color: var(--info); }
+@keyframes flashIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 768px) {
+  .flash-stack { top: 64px; right: 16px; left: 16px; width: auto; }
+}
+
+/* Botao desabilitado deixa claro que nao da para clicar */
+.btn:disabled, .btn.disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Acoes de excluir/perigo ficam discretas ate o mouse passar */
+.table .btn-outline-danger { border-color: var(--line-strong); color: var(--muted); }
+.table .btn-outline-danger:hover { background: var(--bad); border-color: var(--bad); color: #fff; }
+.card .table .btn-outline-danger:not(:hover), .card .table .btn-outline-danger:not(:hover) i { color: var(--muted) !important; }
+
+/* Estado vazio com chamada para acao */
+.m3-empty .btn { margin-top: 12px; }
+
+/* Dica de atalho de teclado */
+.kbd-hint {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px;
+  font-size: 0.72rem; font-weight: 600; color: var(--muted); background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .flash-stack .alert { animation: none; }
+}
+
+/* Linha de lead atrasado: fundo suave em vez do vermelho do Bootstrap */
+.table-danger, .table-danger > * { --bs-table-bg: #fef6f6 !important; --bs-table-color: var(--ink-2) !important; }

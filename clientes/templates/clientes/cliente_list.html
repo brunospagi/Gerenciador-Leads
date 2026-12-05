@@ -32,7 +32,8 @@
           <label for="q_id" class="form-label">Pesquisar lead</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="text" name="q" id="q_id" class="form-control" value="{{ search_query }}" placeholder="Nome, veículo, fonte ou status">
+            <input type="text" name="q" id="q_id" class="form-control" value="{{ search_query }}" placeholder="Nome, veículo, fonte ou status" aria-describedby="atalho_busca">
+            <span class="input-group-text d-none d-lg-inline-flex" id="atalho_busca" title="Pressione / para buscar"><span class="kbd-hint">/</span></span>
           </div>
         </div>
         <div class="col-lg-5">
@@ -83,21 +84,22 @@
           </thead>
           <tbody>
             {% for cliente in clientes %}
-            <tr class="{% if cliente.contato_atrasado %}table-danger{% endif %} priority-{{ cliente.prioridade|lower }}">
+            <tr class="{% if cliente.contato_atrasado %}table-danger{% endif %} priority-{{ cliente.prioridade|lower }}" data-href="{% url 'cliente_detail' cliente.pk %}" tabindex="0">
               <td>
                 <strong>{{ cliente.nome_cliente }}</strong>
+                {% if cliente.contato_atrasado %}<span class="badge text-bg-danger ms-1" title="Próximo contato era {{ cliente.data_proximo_contato|date:'d/m H:i' }}">Atrasado</span>{% endif %}
                 <div class="text-muted small">{{ cliente.get_tipo_contato_display }}</div>
               </td>
               <td>{{ cliente.marca_veiculo }} {{ cliente.modelo_veiculo }} <span class="text-muted">{{ cliente.ano_veiculo }}</span></td>
               <td>{{ cliente.fonte_cliente|default:"N/A" }}</td>
-              <td>{{ cliente.data_ultimo_contato|date:"d/m/Y H:i" }}</td>
+              <td class="text-nowrap">{{ cliente.data_ultimo_contato|date:"d/m/y H:i" }}</td>
               <td><span class="badge text-bg-info">{{ cliente.get_status_negociacao_display }}</span></td>
               <td><span class="badge text-bg-secondary">{{ cliente.get_status_contato_display }}</span></td>
               <td><span class="badge text-bg-light border">{{ cliente.get_etapa_funil_display }}</span></td>
               {% if user.is_superuser %}
               <td>{{ cliente.vendedor.username }}</td>
               {% endif %}
-              <td class="text-center">
+              <td class="text-center text-nowrap">
                 <a href="{% url 'cliente_detail' cliente.pk %}" class="btn btn-sm btn-outline-secondary" title="Atender lead"><i class="bi bi-eye"></i></a>
                 {% if module_actions.clientes.editar %}
                 <a href="{% url 'cliente_update' cliente.pk %}" class="btn btn-sm btn-outline-primary" title="Editar lead"><i class="bi bi-pencil"></i></a>
@@ -110,6 +112,9 @@
                 <i class="bi bi-inbox"></i>
                 <div class="fw-semibold">Nenhum lead encontrado</div>
                 <div>Tente outro filtro ou crie um novo lead.</div>
+                {% if module_actions.clientes.criar %}
+                <a href="{% url 'cliente_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Novo Lead</a>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CRM Spagi - Painel de Controle</title>
+    <title>{% block title %}Painel{% endblock %} · Spagi CRM</title>
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -185,6 +185,12 @@
         }
     </style>
     <link rel="stylesheet" href="{% static 'css/theme_pro.css' %}">
+    <script type="speculationrules">
+    {"prefetch": [{"where": {"and": [
+        {"selector_matches": "#sidebar a[href], a.shortcut[href]"},
+        {"not": {"selector_matches": "[target=_blank]"}}
+    ]}, "eagerness": "moderate"}]}
+    </script>
 </head>
 <body class="m3-app-shell">
 
@@ -328,12 +334,17 @@
 
             <main class="main-content">
                 {% if messages %}
+                <div class="flash-stack" aria-live="polite">
                     {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show border-0 shadow-sm rounded-3 m3-alert" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        {% with tag=message.tags|default:"info" %}
+                        <div class="alert alert-{% if 'error' in tag %}danger{% elif 'success' in tag %}success{% elif 'warning' in tag %}warning{% else %}info{% endif %} alert-dismissible fade show" role="{% if 'error' in tag or 'warning' in tag %}alert{% else %}status{% endif %}">
+                            <i class="fas {% if 'error' in tag %}fa-circle-exclamation{% elif 'success' in tag %}fa-circle-check{% elif 'warning' in tag %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %} flash-icon"></i>
+                            <div class="flash-text">{{ message }}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                         </div>
+                        {% endwith %}
                     {% endfor %}
+                </div>
                 {% endif %}
 
                 {% block content %}
