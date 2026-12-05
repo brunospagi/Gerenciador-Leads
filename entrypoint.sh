@@ -37,11 +37,17 @@ echo "Aplicando migracoes do banco de dados..."
 python manage.py migrate --noinput
 
 # Coleta os arquivos estaticos
-echo "Coletando arquivos estaticos..."
-# timeout: se travar (ex.: rede/MinIO), falha com mensagem em vez de ficar parado sem log.
-if ! timeout "${COLLECTSTATIC_TIMEOUT:-600}" python manage.py collectstatic --noinput --clear; then
-  echo "ERRO: collectstatic falhou ou passou de ${COLLECTSTATIC_TIMEOUT:-600}s."
-  exit 1
+# Ja sao gerados no build da imagem (Dockerfile). So roda aqui se faltarem ou se
+# COLLECTSTATIC_ON_START=true (ex.: volume montado em /app/staticfiles).
+if [ "${COLLECTSTATIC_ON_START:-false}" = "true" ] || [ ! -s /app/staticfiles/staticfiles.json ]; then
+  echo "Coletando arquivos estaticos..."
+  # timeout: se travar, falha com mensagem em vez de ficar parado sem log.
+  if ! timeout "${COLLECTSTATIC_TIMEOUT:-600}" python manage.py collectstatic --noinput --clear; then
+    echo "ERRO: collectstatic falhou ou passou de ${COLLECTSTATIC_TIMEOUT:-600}s."
+    exit 1
+  fi
+else
+  echo "Arquivos estaticos ja gerados no build da imagem; pulando collectstatic."
 fi
 
 # Verificacao defensiva: alguns arquivos criticos (usados no layout base) precisam

@@ -40,6 +40,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copia todos os arquivos do projeto para o diretório de trabalho
 COPY . .
 
+# Gera os arquivos estaticos (hash + compressao gzip/brotli do WhiteNoise) no BUILD.
+# Antes isso rodava a cada start do container e deixava a VPS em 100% de CPU por
+# minutos (brotli em ~900 arquivos). Nao precisa de banco nem do MinIO.
+RUN python manage.py collectstatic --noinput --clear
+
 # Copia e configura o agendador de tarefas (cron)
 COPY crontab /etc/cron.d/my-cron-jobs
 RUN sed -i 's/\r$//' /etc/cron.d/my-cron-jobs \
