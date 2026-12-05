@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 from crmspagi.storage_backends import PublicMediaStorage # Importa o storage customizado
@@ -209,3 +210,67 @@ class TVAnuncioVeiculo(models.Model):
 
     def __str__(self):
         return self.nome or str(self.veiculo)
+
+
+class TVVitrineExecucao(models.Model):
+    """
+    Uma rodada da atualização dos anúncios da TV (cron de segunda ou botão
+    "Atualizar agora"). Guarda o andamento no banco para a Gestão da TV mostrar
+    o progresso de qualquer processo/worker.
+    """
+
+    STATUS_CHOICES = (
+        ('RODANDO', 'Rodando'),
+        ('CONCLUIDO', 'Concluído'),
+        ('ERRO', 'Erro'),
+    )
+    ORIGEM_CHOICES = (
+        ('BOTAO', 'Botão na Gestão da TV'),
+        ('CRON', 'Rotina de segunda-feira'),
+    )
+    # Sem notícia por esse tempo, consideramos que o processo morreu
+    # (ex.: o servidor reiniciou no meio).
+    MINUTOS_SEM_SINAL = 10
+
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='RODANDO')
+    origem = models.CharField(max_length=10, choices=ORIGEM_CHOICES, default='BOTAO')
+    iniciado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    etapa = models.CharField(max_length=200, blank=True)
+    total = models.PositiveIntegerField(default=0)
+    feito = models.PositiveIntegerField(default=0)
+    gerados = models.PositiveIntegerField(default=0)
+    padrao = models.PositiveIntegerField(default=0)
+    mantidos = models.PositiveIntegerField(default=0)
+    erros = models.JSONField(default=list, blank=True)
+    sincronizacao = models.JSONField(default=dict, blank=True)
+    iniciado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+    concluido_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Atualização dos anúncios da TV"
+        verbose_name_plural = "Atualizações dos anúncios da TV"
+        ordering = ['-iniciado_em']
+
+    @property
+    def parado(self):
+        from django.utils import timezone
+        from datetime import timedelta
+
+        return (
+            self.status == 'RODANDO'
+            and self.atualizado_em < timezone.now() - timedelta(minutes=self.MINUTOS_SEM_SINAL)
+        )
+
+    @property
+    def em_andamento(self):
+        return self.status == 'RODANDO' and not self.parado
+
+    @property
+    def percentual(self):
+        return int(self.feito * 100 / self.total) if self.total else 0
+
+    def __str__(self):
+        return f"{self.get_origem_display()} em {self.iniciado_em:%d/%m/%Y %H:%M} ({self.get_status_display()})"

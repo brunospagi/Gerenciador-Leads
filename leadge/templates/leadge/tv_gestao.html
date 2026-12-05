@@ -72,13 +72,97 @@
                     {% if not tv_config.vitrine_ativa %}<strong class="text-danger">Desligados na Configuração Global.</strong>{% endif %}
                 </small>
             </div>
-            <form method="post" action="{% url 'tv_vitrine_atualizar' %}" class="d-flex gap-2">
+            <form method="post" action="{% url 'tv_vitrine_atualizar' %}" class="d-flex gap-2" id="form-vitrine">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-outline-primary" {% if vitrine_rodando %}disabled{% endif %}>
-                    <i class="fa fa-sync me-1"></i>{% if vitrine_rodando %}Atualizando...{% else %}Atualizar agora{% endif %}
+                <button type="submit" class="btn btn-outline-primary" id="btn-vitrine" {% if vitrine_execucao.em_andamento %}disabled{% endif %}>
+                    <i class="fa fa-sync me-1"></i><span>{% if vitrine_execucao.em_andamento %}Atualizando...{% else %}Atualizar agora{% endif %}</span>
                 </button>
             </form>
         </div>
+        <div class="px-3 py-3 border-bottom" id="vitrine-progresso" {% if not vitrine_execucao.existe %}hidden{% endif %}>
+            <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+                <div>
+                    <span class="badge" id="vp-status"></span>
+                    <strong class="ms-1" id="vp-etapa"></strong>
+                </div>
+                <small class="text-muted" id="vp-quando"></small>
+            </div>
+            <div class="progress mb-2" style="height: 8px;" id="vp-barra-wrap">
+                <div class="progress-bar" id="vp-barra" role="progressbar" style="width: 0%; background: var(--brand, #9f1c24);"></div>
+            </div>
+            <div class="d-flex flex-wrap gap-3 small text-muted">
+                <span id="vp-contagem"></span>
+                <span><strong id="vp-gerados">0</strong> textos novos do Gemini</span>
+                <span><strong id="vp-mantidos">0</strong> sem mudança</span>
+                <span><strong id="vp-padrao">0</strong> com texto padrão</span>
+            </div>
+            <details class="mt-2" id="vp-erros-wrap" hidden>
+                <summary class="small text-danger"><span id="vp-total-erros">0</span> aviso(s) nesta atualização</summary>
+                <ul class="small mt-2 mb-0" id="vp-erros"></ul>
+            </details>
+        </div>
+        {{ vitrine_execucao|json_script:"vitrine-execucao" }}
+        <script>
+        (function () {
+            var URL = "{% url 'tv_vitrine_progresso' %}";
+            var STATUS = {
+                RODANDO: ['Rodando', 'bg-primary'],
+                CONCLUIDO: ['Concluído', 'bg-success'],
+                ERRO: ['Erro', 'bg-danger'],
+                PARADO: ['Parou sem terminar', 'bg-warning text-dark']
+            };
+            var estavaRodando = false;
+            function $(id) { return document.getElementById(id); }
+
+            function mostrar(e) {
+                if (!e || !e.existe) return;
+                $('vitrine-progresso').hidden = false;
+                var st = STATUS[e.status] || [e.status, 'bg-secondary'];
+                $('vp-status').textContent = st[0];
+                $('vp-status').className = 'badge ' + st[1];
+                $('vp-etapa').textContent = e.status === 'PARADO'
+                    ? 'A atualização parou no meio. Pode clicar em "Atualizar agora" de novo.'
+                    : e.etapa;
+                $('vp-quando').textContent = e.origem + ' · iniciada ' + e.iniciado_em +
+                    (e.concluido_em ? ' · terminou ' + e.concluido_em : '');
+                var pct = e.status === 'CONCLUIDO' ? 100 : e.percentual;
+                $('vp-barra').style.width = pct + '%';
+                $('vp-barra').classList.toggle('progress-bar-striped', e.em_andamento);
+                $('vp-barra').classList.toggle('progress-bar-animated', e.em_andamento);
+                $('vp-contagem').textContent = e.total ? (e.feito + ' de ' + e.total) : '';
+                $('vp-gerados').textContent = e.gerados;
+                $('vp-mantidos').textContent = e.mantidos;
+                $('vp-padrao').textContent = e.padrao;
+                var lista = $('vp-erros');
+                lista.textContent = '';
+                (e.erros || []).forEach(function (x) {
+                    var li = document.createElement('li');
+                    li.textContent = x.veiculo + ': ' + x.erro;
+                    lista.appendChild(li);
+                });
+                $('vp-total-erros').textContent = e.total_erros;
+                $('vp-erros-wrap').hidden = !e.total_erros;
+
+                var btn = $('btn-vitrine');
+                btn.disabled = e.em_andamento;
+                btn.querySelector('span').textContent = e.em_andamento ? 'Atualizando...' : 'Atualizar agora';
+
+                // Terminou enquanto a tela estava aberta: recarrega para mostrar os anúncios novos.
+                if (estavaRodando && !e.em_andamento) { location.reload(); return; }
+                estavaRodando = e.em_andamento;
+                if (e.em_andamento) setTimeout(buscar, 3000);
+            }
+
+            function buscar() {
+                fetch(URL, { cache: 'no-store', credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(mostrar)
+                    .catch(function () { setTimeout(buscar, 10000); });
+            }
+
+            mostrar(JSON.parse($('vitrine-execucao').textContent));
+        })();
+        </script>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">

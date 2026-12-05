@@ -234,3 +234,60 @@ class TVPaginaTests(TestCase):
         terceira = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(terceira.status_code, 200)
         self.assertEqual(terceira.json()['ticker'], ['Nova promoção'])
+
+
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+
+from .models import TVVitrineExecucao
+
+
+class TVVitrineProgressoTests(TestCase):
+    def test_nao_inicia_duas_ao_mesmo_tempo_e_libera_a_que_parou(self):
+        primeira = vitrine.iniciar_execucao()
+        self.assertIsNotNone(primeira)
+        self.assertIsNone(vitrine.iniciar_execucao())
+
+        TVVitrineExecucao.objects.filter(pk=primeira.pk).update(
+            atualizado_em=timezone.now() - timedelta(minutes=30)
+        )
+        segunda = vitrine.iniciar_execucao()
+        self.assertIsNotNone(segunda)
+        primeira.refresh_from_db()
+        self.assertEqual(primeira.status, 'ERRO')
+
+    def test_registra_andamento_e_avisos_por_veiculo(self):
+        _veiculo()
+        _veiculo(external_id='2', url='https://x/id-2', marca='Jeep', modelo='Compass')
+        execucao = vitrine.iniciar_execucao()
+        respostas = [(TEXTO_IA, 'gemini-teste'), (None, None)]
+        with mock.patch('leadge.vitrine.gerar_texto_ia', side_effect=respostas):
+            vitrine.atualizar_vitrine(sincronizar=False, execucao=execucao)
+
+        execucao.refresh_from_db()
+        self.assertEqual(execucao.status, 'CONCLUIDO')
+        self.assertEqual((execucao.feito, execucao.total), (2, 2))
+        self.assertEqual((execucao.gerados, execucao.padrao), (1, 1))
+        self.assertEqual(len(execucao.erros), 1)
+        self.assertIsNotNone(execucao.concluido_em)
+
+    def test_site_fora_do_ar_aparece_como_aviso_e_segue(self):
+        _veiculo()
+        execucao = vitrine.iniciar_execucao()
+        with mock.patch('marketing_ia.services.sincronizar_estoque', side_effect=RuntimeError('timeout')), \
+                mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste')):
+            vitrine.atualizar_vitrine(sincronizar=True, execucao=execucao)
+        execucao.refresh_from_db()
+        self.assertEqual(execucao.status, 'CONCLUIDO')
+        self.assertEqual(execucao.gerados, 1)
+        self.assertIn('site', execucao.erros[0]['erro'])
+
+    def test_endpoint_de_progresso(self):
+        admin = get_user_model().objects.create_superuser('adm', 'adm@x.local', 'x')
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse('tv_vitrine_progresso')).json(), {'existe': False})
+        vitrine.iniciar_execucao(usuario=admin)
+        dados = self.client.get(reverse('tv_vitrine_progresso')).json()
+        self.assertTrue(dados['em_andamento'])
+        self.assertEqual(dados['status'], 'RODANDO')
