@@ -65,23 +65,25 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
 
     <div class="card shadow-sm rounded-4 border-0" id="mainCard" style="display:none; {% if not foto_url %}opacity:0.5;pointer-events:none;{% endif %}">
         <div class="card-body p-4">
-            <div id="introSection" class="text-start mb-4">
-                <div class="ft-intro">
-                    <div class="ft-intro-logo">
-                        <i class="fas fa-user-shield"></i> SPAGI ID
-                    </div>
-                    <h5 class="fw-bold mb-2"><i class="fas fa-user-check text-primary me-1"></i> Verificação de identidade</h5>
-                    <p class="text-muted mb-3">Enquadre o rosto no oval. Quando estiver pronto, toque em "Estou pronto".</p>
-                    <div class="ft-intro-checks mb-3">
-                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> usuário presente</div>
-                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> Captura automática</div>
-                        <div class="ft-check-pill"><i class="fas fa-check-circle"></i> Identidade verificada</div>
-                    </div>
+            <div id="introSection" class="fv-intro">
+                <div class="fv-intro-icon" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 18V12a6 6 0 0 1 6-6h6M46 6h6a6 6 0 0 1 6 6v6M58 46v6a6 6 0 0 1-6 6h-6M18 58h-6a6 6 0 0 1-6-6v-6"/>
+                        <ellipse cx="32" cy="30" rx="12" ry="15"/>
+                        <path d="M27 28h.01M37 28h.01M28 37c2.5 2 5.5 2 8 0"/>
+                    </svg>
                 </div>
-                <button type="button" class="btn btn-primary btn-lg fw-bold ft-main-cta" onclick="iniciarFluxoFacial()">
-                    <i class="fas fa-play me-1"></i> Estou pronto
+                <h2 class="fv-title">Reconhecimento facial</h2>
+                <p class="fv-text">Vamos confirmar que é você antes de registrar a batida. Leva só alguns segundos.</p>
+                <ul class="fv-tips">
+                    <li><i class="fas fa-sun"></i><span>Local bem iluminado</span></li>
+                    <li><i class="fas fa-glasses"></i><span>Sem boné ou óculos escuros</span></li>
+                    <li><i class="fas fa-mobile-screen"></i><span>Celular na altura do rosto</span></li>
+                </ul>
+                <button type="button" class="btn btn-primary btn-lg fv-cta ft-main-cta" onclick="iniciarFluxoFacial()">
+                    <i class="fas fa-camera me-2"></i>Começar reconhecimento
                 </button>
-                <div class="ft-screen-brand">Spagi<span>ID</span></div>
+                <div class="fv-privacy"><i class="fas fa-lock me-1"></i>A foto é usada só para validar o seu ponto.</div>
             </div>
 
             <div id="detecaoSection" style="display:none;">
@@ -147,15 +149,15 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                 {% endif %}
 
                 <div id="liveCameraSection">
-                <div class="position-relative bg-dark rounded-4 overflow-hidden mb-4 shadow-sm camera-frame" style="height: 350px; border: 4px solid #f8f9fa;">
+                <div class="position-relative overflow-hidden camera-frame">
                     <video id="videoElement" autoplay playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>
                     <div id="faceGuide" class="position-absolute top-50 start-50 translate-middle face-guide"></div>
                     <svg class="face-guide-ring" viewBox="0 0 216 276" xmlns="http://www.w3.org/2000/svg">
-                        <ellipse class="face-guide-ring-track" cx="108" cy="138" rx="97" ry="127"></ellipse>
-                        <ellipse id="faceGuideRingFill" class="face-guide-ring-fill" cx="108" cy="138" rx="97" ry="127"></ellipse>
+                        <path class="face-guide-ring-track" d="M108 11 A97 127 0 1 1 108 265 A97 127 0 1 1 108 11"></path>
+                        <path id="faceGuideRingFill" class="face-guide-ring-fill" d="M108 11 A97 127 0 1 1 108 265 A97 127 0 1 1 108 11"></path>
                     </svg>
-                    <button type="button" class="position-absolute top-0 start-0 mt-3 ms-3 btn btn-link text-white p-0" onclick="voltarParaInicio()">
-                        <i class="fas fa-times fs-4"></i>
+                    <button type="button" class="fv-close" onclick="voltarParaInicio()" aria-label="Cancelar reconhecimento">
+                        <i class="fas fa-times"></i>
                     </button>
                     <div class="position-absolute top-0 start-50 translate-middle-x mt-3 px-3 py-2 rounded-2 bg-primary text-white fw-bold" id="uxHint">
                         Enquadre seu rosto no oval
@@ -166,20 +168,14 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                 </div>
                 <div id="captureTimerBadge" class="badge bg-success-subtle text-success d-none mb-3"></div>
 
-                <div class="d-grid gap-2">
-                    <div class="alert alert-info mb-0">
-                        A captura sera feita automaticamente apos 5 segundos com o rosto centralizado.
-                    </div>
-                    <button type="button" class="btn btn-outline-secondary fw-semibold" onclick="voltarParaInicio()">
-                        Voltar
-                    </button>
-                </div>
+                <p class="fv-help">Mantenha o rosto dentro do oval. A foto é tirada sozinha em 5 segundos.</p>
+                <button type="button" class="btn btn-link fv-link" onclick="voltarParaInicio()">Cancelar</button>
                 <div class="ft-screen-brand">Spagi<span>ID</span></div>
             </div>
             </div>
 
             <div id="processamentoSection" style="display:none;" class="text-center">
-                <div class="alert alert-light border shadow-sm py-5">
+                <div class="fv-proc">
                     <svg class="processamento-spinner-svg mb-3" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
                         <circle class="processamento-spinner-path" cx="25" cy="25" r="20" fill="none"></circle>
                     </svg>
@@ -208,12 +204,12 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                     <div class="ft-result-item"><i class="fas fa-check-circle"></i> Captura automática</div>
                     <div class="ft-result-item"><i class="fas fa-check-circle"></i> Identidade verificada</div>
                 </div>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-secondary fw-semibold" onclick="reiniciarValidacao()">
-                        Tentar novamente
+                <div class="fv-actions">
+                    <button type="button" id="btnContinuarBatida" class="btn btn-primary btn-lg" onclick="abrirBatidaSection()">
+                        Continuar para a batida <i class="fas fa-arrow-right ms-1"></i>
                     </button>
-                    <button type="button" class="btn btn-success fw-bold" onclick="abrirBatidaSection()">
-                        Continuar para batida
+                    <button type="button" id="btnTentarNovamente" class="btn btn-link fv-link" onclick="reiniciarValidacao()">
+                        Tentar novamente
                     </button>
                 </div>
                 <div id="manualFallbackBox" class="alert alert-warning mt-3 d-none">
@@ -757,7 +753,12 @@ function mostrarResultadoValidacao(aprovado, mensagem, detalhe = '') {
     if (card) {
         card.className = aprovado ? 'alert alert-success border shadow-sm' : 'alert alert-danger border shadow-sm';
     }
-    if (titulo) titulo.innerText = aprovado ? 'Identidade validada' : 'Falha na validação';
+    if (titulo) titulo.innerText = aprovado ? 'Identidade confirmada' : 'Não conseguimos confirmar';
+    // Na falha, "Continuar" some e "Tentar novamente" vira a acao principal
+    const btnContinuar = document.getElementById('btnContinuarBatida');
+    const btnTentar = document.getElementById('btnTentarNovamente');
+    if (btnContinuar) btnContinuar.classList.toggle('d-none', !aprovado);
+    if (btnTentar) btnTentar.className = aprovado ? 'btn btn-link fv-link' : 'btn btn-primary btn-lg';
     if (checks) {
         checks.classList.toggle('is-failed', !aprovado);
         checks.querySelectorAll('.ft-result-item i').forEach((icon) => {
@@ -1729,6 +1730,68 @@ document.addEventListener('DOMContentLoaded', function () {
 .ponto-relogio-wrap .ft-screen-brand { color: #a1a1aa !important; font-size: 0.85rem !important; font-weight: 700 !important; letter-spacing: 0.02em; }
 .ponto-relogio-wrap .ft-screen-brand span { color: var(--brand, #9f1c24) !important; }
 .ponto-relogio-wrap .progress-bar.bg-primary { background: var(--brand, #9f1c24) !important; }
+
+/* ===== Validação facial: visual limpo ===== */
+.ponto-relogio-wrap .ft-screen-brand, .ponto-relogio-wrap .ft-logo-watermark { display: none !important; }
+.ponto-relogio-wrap #mainCard .card-body { padding: 28px 22px !important; }
+
+/* Início */
+.fv-intro { text-align: center; }
+.fv-intro-icon { width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 20px; background: #f4f4f5; color: var(--ink, #18181b); display: flex; align-items: center; justify-content: center; }
+.fv-intro-icon svg { width: 44px; height: 44px; }
+.fv-title { font-size: 1.15rem; font-weight: 650; margin: 0 0 6px; color: var(--ink, #18181b) !important; }
+.fv-text { color: var(--muted, #71717a) !important; font-size: 0.92rem; max-width: 340px; margin: 0 auto 18px; }
+.fv-tips { list-style: none; padding: 0; margin: 0 auto 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; }
+.fv-tips li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 1px solid var(--line, #e4e4e7); border-radius: 10px; }
+.fv-tips i { color: var(--ink-2, #3f3f46) !important; font-size: 1rem; }
+.fv-tips span { font-size: 0.76rem; line-height: 1.25; color: var(--ink-2, #3f3f46) !important; }
+.ponto-relogio-wrap .fv-cta { width: 100%; max-width: 420px; font-weight: 600 !important; padding: 13px !important; border-radius: 10px !important; }
+.fv-privacy { margin-top: 12px; font-size: 0.75rem; color: #a1a1aa !important; }
+.fv-privacy i { color: #a1a1aa !important; }
+
+/* Câmera */
+#detecaoSection > p.text-muted.small { font-size: 0.72rem !important; color: #a1a1aa !important; margin-bottom: 10px !important; }
+#detecaoSection > p.text-muted.small strong, #detecaoSection #distanciaText { color: #a1a1aa !important; font-weight: 500 !important; }
+.ponto-relogio-wrap .camera-frame { height: auto !important; aspect-ratio: 3 / 4; max-height: 460px; width: 100%; max-width: 360px; margin: 0 auto 14px; border: 0 !important; border-radius: 22px !important; background: #09090b !important; box-shadow: 0 10px 30px rgba(9,9,11,.25) !important; }
+.ponto-relogio-wrap .face-guide { width: 200px !important; height: 260px !important; border: 0 !important; animation: none !important; box-shadow: 0 0 0 2000px rgba(9, 9, 11, 0.55) !important; }
+.ponto-relogio-wrap .face-guide-ring-track { stroke: rgba(255, 255, 255, 0.35) !important; stroke-width: 3 !important; }
+.ponto-relogio-wrap .face-guide-ring-fill { stroke: #ffffff !important; stroke-width: 5 !important; }
+.ponto-relogio-wrap .face-guide-ring-fill.is-complete { stroke: #22c55e !important; }
+#uxHint { top: auto !important; bottom: 18px !important; margin: 0 !important; z-index: 3; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; font-size: 0.86rem; font-weight: 600 !important; padding: 8px 14px !important; border-radius: 999px !important; background: rgba(24, 24, 27, 0.78) !important; color: #fff !important; backdrop-filter: blur(6px); }
+#uxHint.bg-success { background: rgba(21, 128, 61, 0.92) !important; }
+#uxHint.bg-warning { background: rgba(217, 119, 6, 0.92) !important; color: #fff !important; }
+#uxHint.bg-danger { background: rgba(220, 38, 38, 0.92) !important; }
+.fv-close { position: absolute; top: 14px; left: 14px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(24, 24, 27, 0.6); color: #fff; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+.fv-close:hover { background: rgba(24, 24, 27, 0.85); }
+.card .fv-close i { color: #fff !important; }
+#captureTimerBadge { display: inline-block; font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--ok-soft, #e8f5ec) !important; color: var(--ok, #15803d) !important; }
+#captureTimerBadge.d-none { display: none !important; }
+.fv-help { font-size: 0.86rem; color: var(--muted, #71717a) !important; margin: 4px auto 2px; max-width: 320px; }
+.ponto-relogio-wrap .fv-link { color: var(--muted, #71717a) !important; text-decoration: none; font-weight: 500 !important; font-size: 0.9rem; }
+.ponto-relogio-wrap .fv-link:hover { color: var(--ink, #18181b) !important; }
+
+/* Processando */
+.fv-proc { padding: 36px 8px; }
+.ponto-relogio-wrap .processamento-spinner-path { stroke: var(--brand, #9f1c24) !important; }
+#processamentoTitulo { font-size: 1.05rem; }
+
+/* Resultado */
+#resultadoSection { text-align: center !important; }
+#resultadoCard { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 0 !important; margin-bottom: 14px !important; }
+#resultadoCard > .d-flex { flex-direction: column; justify-content: center; gap: 12px !important; }
+.ponto-relogio-wrap .resultado-icon-svg { width: 64px !important; height: 64px !important; }
+#resultadoTitulo { font-size: 1.2rem; }
+#resultadoMensagem { color: var(--ink-2, #3f3f46) !important; }
+#resultadoDetalhe { display: block; font-size: 0.72rem; color: #a1a1aa !important; }
+.ponto-relogio-wrap .ft-result-checks { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 14px !important; grid-template-columns: none !important; margin-bottom: 20px !important; }
+.ponto-relogio-wrap .ft-result-item { background: transparent !important; border: 0 !important; padding: 0 !important; font-size: 0.8rem !important; font-weight: 500 !important; color: var(--ink-2, #3f3f46) !important; }
+.ponto-relogio-wrap .ft-result-item i { color: var(--ok, #15803d) !important; }
+.ponto-relogio-wrap .ft-result-checks.is-failed .ft-result-item i { color: var(--bad, #dc2626) !important; }
+.fv-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fv-actions .btn-lg { width: 100%; max-width: 420px; font-weight: 600 !important; padding: 13px !important; border-radius: 10px !important; }
+#manualFallbackBox { text-align: left; }
+/* O anel agora e um caminho que comeca no topo: sem girar o SVG (girar deixava o oval deitado) */
+.ponto-relogio-wrap .face-guide-ring { transform: translate(-50%, -50%) !important; }
 </style>
 {% endblock %}
 
