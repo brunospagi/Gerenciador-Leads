@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CRM Spagi - Painel de Controle</title>
 
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#18181b">
     <link rel="manifest" href="{% static 'manifest.json' %}">
     <link rel="apple-touch-icon" href="{% static 'images/logo-spagi.png' %}">
 
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.4/css/lightbox.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/app_m3.css' %}">
 
     <style>
@@ -27,7 +27,7 @@
         }
 
         body {
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Inter', system-ui, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             overflow-x: hidden;
@@ -206,6 +206,7 @@
             .app-footer { padding: 10px 15px; }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/theme_pro.css' %}">
 </head>
 <body class="m3-app-shell">
 
@@ -233,7 +234,7 @@
                     {% endif %}
 
                     {% if module_access.ponto %}
-                    <li><a href="{% url 'controle_ponto:relogio' %}"><i class="fas fa-fingerprint text-info"></i> Bater Ponto</a></li>
+                    <li><a href="{% url 'controle_ponto:relogio' %}"><i class="fas fa-fingerprint"></i> Bater Ponto</a></li>
                     {% endif %}
 
                     {% if module_access.financiamentos %}
@@ -260,7 +261,7 @@
                         <i class="fas fa-chevron-down menu-header-chevron"></i>
                     </button>
                     <ul class="submenu">
-                        <li><a href="{% url 'financeiro:lista_transacoes' %}"><i class="fas fa-wallet" style="color:#10b981;"></i> Gestão Financeira</a></li>
+                        <li><a href="{% url 'financeiro:lista_transacoes' %}"><i class="fas fa-wallet"></i> Gestão Financeira</a></li>
                     </ul>
                 </div>
                 {% endif %}
@@ -273,8 +274,9 @@
                     </button>
                     <ul class="submenu">
                         {% if module_access.relatorios and user.is_superuser or module_access.relatorios and user.profile.nivel_acesso == 'ADMIN' or module_access.relatorios and user.profile.nivel_acesso == 'GERENTE' %}
-                        <li><a href="{% url 'admin_dashboard' %}"><i class="fas fa-chart-line text-warning"></i> Dashboard Executivo</a></li>
+                        <li><a href="{% url 'admin_dashboard' %}"><i class="fas fa-chart-line"></i> Dashboard Executivo</a></li>
                         <li><a href="{% url 'controle_ponto:relatorio_mensal' %}"><i class="fas fa-calendar-check"></i> Espelho de Ponto</a></li>
+                        <li><a href="{% url 'controle_ponto:ocorrencias_mensais' %}"><i class="fas fa-user-check"></i> Homologação de Ponto</a></li>
                         {% endif %}
 
                         {% if module_access.rh %}
