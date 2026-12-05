@@ -36,6 +36,23 @@ from .webhooks import enviar_post_combinado_webhook, enviar_post_webhook
 INTERVALO_ENVIO_LOTE_WEBHOOK_SEGUNDOS = 1.5
 
 
+def _rodar_em_background(funcao, *args):
+    """Roda `funcao` numa thread daemon e fecha a conexão com o banco que a
+    thread abriu ao terminar. O fechamento fica aqui, e não dentro de cada
+    função de background, porque quando a função é chamada direto (ex: nos
+    testes) o `connection` é o da thread chamadora — fechar ali derrubava a
+    conexão da própria requisição/teste ("connection already closed")."""
+    def _alvo():
+        try:
+            funcao(*args)
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=_alvo, daemon=True)
+    thread.start()
+    return thread
+
+
 def _executar_sincronizacao_em_background(sync_id):
     try:
         resultado = sincronizar_estoque()
@@ -54,8 +71,6 @@ def _executar_sincronizacao_em_background(sync_id):
             concluido_em=timezone.now(),
             resultado=f'Falha na sincronização: {exc}',
         )
-    finally:
-        connection.close()
 
 
 def _executar_lote_em_background(lote_id):
@@ -78,8 +93,6 @@ def _executar_lote_em_background(lote_id):
         lote.erro = str(exc)
         lote.concluido_em = timezone.now()
         lote.save(update_fields=['status', 'erro', 'concluido_em'])
-    finally:
-        connection.close()
 
 
 def _dado_filtro(request, campo):
@@ -208,8 +221,7 @@ def iniciar_sincronizacao(request):
     sync.resultado = ''
     sync.save()
 
-    thread = threading.Thread(target=_executar_sincronizacao_em_background, args=(sync.pk,), daemon=True)
-    thread.start()
+    _rodar_em_background(_executar_sincronizacao_em_background, sync.pk)
 
     messages.success(request, 'Sincronização com o site iniciada em segundo plano. Isso pode levar alguns minutos.')
     return redirect('marketing_veiculo_list')
@@ -401,8 +413,7 @@ def iniciar_geracao_lote(request):
         resolucao_overlay=resolucao_overlay,
     )
 
-    thread = threading.Thread(target=_executar_lote_em_background, args=(lote.pk,), daemon=True)
-    thread.start()
+    _rodar_em_background(_executar_lote_em_background, lote.pk)
 
     messages.success(
         request,
@@ -491,22 +502,19 @@ def _enviar_lote_webhook_em_background(lote_id, webhook_id, usuario_id):
     webhook = WebhookIntegracao.objects.filter(pk=webhook_id).first()
     if not webhook:
         return
-    try:
-        posts = list(LoteGeracao.objects.get(pk=lote_id).posts.exclude(status='DESCARTADO'))
-        for indice, post in enumerate(posts):
-            resultado = enviar_post_webhook(post, webhook)
-            EnvioWebhook.objects.create(
-                post=post,
-                webhook=webhook,
-                enviado_por_id=usuario_id,
-                sucesso=resultado['sucesso'],
-                status_code=resultado['status_code'],
-                erro=resultado['erro'],
-            )
-            if indice < len(posts) - 1:
-                time.sleep(INTERVALO_ENVIO_LOTE_WEBHOOK_SEGUNDOS)
-    finally:
-        connection.close()
+    posts = list(LoteGeracao.objects.get(pk=lote_id).posts.exclude(status='DESCARTADO'))
+    for indice, post in enumerate(posts):
+        resultado = enviar_post_webhook(post, webhook)
+        EnvioWebhook.objects.create(
+            post=post,
+            webhook=webhook,
+            enviado_por_id=usuario_id,
+            sucesso=resultado['sucesso'],
+            status_code=resultado['status_code'],
+            erro=resultado['erro'],
+        )
+        if indice < len(posts) - 1:
+            time.sleep(INTERVALO_ENVIO_LOTE_WEBHOOK_SEGUNDOS)
 
 
 @require_module_action('marketing_ia', 'editar')
@@ -524,12 +532,7 @@ def enviar_lote_webhook(request, lote_id):
         messages.warning(request, 'Não há posts pra enviar neste lote (todos foram descartados).')
         return redirect('marketing_revisao_lote', lote_id=lote.pk)
 
-    thread = threading.Thread(
-        target=_enviar_lote_webhook_em_background,
-        args=(lote.pk, webhook.pk, request.user.pk),
-        daemon=True,
-    )
-    thread.start()
+    _rodar_em_background(_enviar_lote_webhook_em_background, lote.pk, webhook.pk, request.user.pk)
 
     messages.success(
         request,
