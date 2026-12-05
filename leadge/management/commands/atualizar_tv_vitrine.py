@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from leadge.vitrine import atualizar_vitrine
+from leadge.vitrine import atualizar_vitrine, iniciar_execucao
 
 
 class Command(BaseCommand):
@@ -20,7 +20,12 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        execucao = iniciar_execucao(origem='CRON')
+        if execucao is None:
+            self.stdout.write(self.style.WARNING("Já existe uma atualização rodando; nada a fazer."))
+            return
         resumo = atualizar_vitrine(
+            execucao=execucao,
             sincronizar=not options['sem_site'],
             forcar=options['forcar'],
             log=lambda msg: self.stdout.write(msg),

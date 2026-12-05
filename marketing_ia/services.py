@@ -13,12 +13,12 @@ class GeracaoPostError(Exception):
     """Erro esperado ao gerar um post promocional (sem foto, falha na IA, etc)."""
 
 
-def sincronizar_estoque(max_paginas=None, tipo=None, limit=None):
+def sincronizar_estoque(max_paginas=None, tipo=None, limit=None, progress_cb=None):
     """
     Raspa o estoque público do site e sincroniza com VeiculoAnuncio.
     Retorna um dict com contadores: criados, atualizados, desativados, total.
     """
-    anuncios_raspados = scrape_estoque(max_paginas=max_paginas, tipo=tipo, limit=limit)
+    anuncios_raspados = scrape_estoque(max_paginas=max_paginas, tipo=tipo, limit=limit, progress_cb=progress_cb)
 
     ids_encontrados = []
     criados, atualizados = 0, 0

@@ -19,11 +19,12 @@ import time
 
 from django.utils import timezone
 
-from .models import TVAnuncioVeiculo
+from .models import TVAnuncioVeiculo, TVVitrineExecucao
 
 logger = logging.getLogger(__name__)
 
 MAX_FOTOS_TV = 6
+GEMINI_TIMEOUT_MS = 60_000
 
 SYSTEM_INSTRUCTION_TV = (
     "Você é redator publicitário da Spagi Motors, revenda de seminovos em São José dos Pinhais (PR). "
@@ -182,6 +183,8 @@ def gerar_texto_ia(veiculo, max_tentativas=3):
                 config={
                     "system_instruction": SYSTEM_INSTRUCTION_TV,
                     "response_mime_type": "application/json",
+                    # Sem limite, uma chamada presa segurava a rotina inteira.
+                    "http_options": {"timeout": GEMINI_TIMEOUT_MS},
                 },
             )
             bruto = re.sub(r'```json\s*|\s*```', '', response.text or '', flags=re.DOTALL).strip()
@@ -246,39 +249,105 @@ def atualizar_anuncio(veiculo, forcar=False):
     return 'gerado' if dados_ia else 'padrao'
 
 
-def atualizar_vitrine(sincronizar=True, forcar=False, log=None):
+def iniciar_execucao(origem='BOTAO', usuario=None):
+    """
+    Cria o registro de uma rodada. Retorna None se já houver outra rodando.
+    Uma rodada sem sinal há mais de 10 min é dada como parada.
+    """
+    for antiga in TVVitrineExecucao.objects.filter(status='RODANDO'):
+        if not antiga.parado:
+            return None
+        antiga.status = 'ERRO'
+        antiga.etapa = 'Parou sem terminar (o servidor pode ter reiniciado no meio).'
+        antiga.concluido_em = timezone.now()
+        antiga.save()
+    return TVVitrineExecucao.objects.create(
+        origem=origem,
+        iniciado_por=usuario if getattr(usuario, 'is_authenticated', False) else None,
+        etapa='Começando...',
+    )
+
+
+def _progresso(execucao, **campos):
+    if not execucao:
+        return
+    for campo, valor in campos.items():
+        setattr(execucao, campo, valor)
+    execucao.save()
+
+
+def atualizar_vitrine(sincronizar=True, forcar=False, log=None, execucao=None):
     """
     Rotina completa: estoque do site + textos dos anúncios. Retorna um resumo.
-    `log` é uma função opcional para registrar o progresso.
+    `log` é uma função opcional para registrar o progresso; `execucao`
+    (TVVitrineExecucao) recebe o andamento para a Gestão da TV mostrar.
     """
     from marketing_ia.models import VeiculoAnuncio
 
     log = log or (lambda msg: logger.info(msg))
     resumo = {'sincronizacao': None, 'gerados': 0, 'padrao': 0, 'mantidos': 0, 'erros': 0}
+    erros = []
 
-    if sincronizar:
-        from marketing_ia.services import sincronizar_estoque
+    try:
+        if sincronizar:
+            from marketing_ia.services import sincronizar_estoque
 
-        try:
-            resumo['sincronizacao'] = sincronizar_estoque()
-            log(f"Estoque do site: {resumo['sincronizacao']}")
-        except Exception as exc:
-            # Sem o site, segue com os veículos já conhecidos.
-            logger.exception('Falha ao sincronizar estoque para a TV')
-            resumo['sincronizacao'] = {'erro': str(exc)[:200]}
-            log(f"Falha ao sincronizar estoque: {exc}")
+            _progresso(execucao, etapa='Abrindo o site e listando os veículos do estoque...', total=0, feito=0)
 
-    veiculos = VeiculoAnuncio.objects.filter(ativo=True).exclude(foto_principal_url__isnull=True).exclude(foto_principal_url='')
-    for veiculo in veiculos:
-        try:
-            resultado = atualizar_anuncio(veiculo, forcar=forcar)
-        except Exception as exc:
-            resumo['erros'] += 1
-            logger.exception('Erro no anúncio da TV de %s', veiculo.external_id)
-            log(f"Erro em {veiculo}: {exc}")
-            continue
-        chave = {'gerado': 'gerados', 'padrao': 'padrao', 'mantido': 'mantidos'}[resultado]
-        resumo[chave] += 1
+            def progresso_site(indice, total, titulo):
+                _progresso(
+                    execucao,
+                    etapa=f'Lendo o site: {titulo or "veículo"}',
+                    total=total,
+                    feito=indice,
+                )
+
+            try:
+                resumo['sincronizacao'] = sincronizar_estoque(progress_cb=progresso_site)
+                log(f"Estoque do site: {resumo['sincronizacao']}")
+            except Exception as exc:
+                # Sem o site, segue com os veículos já conhecidos.
+                logger.exception('Falha ao sincronizar estoque para a TV')
+                resumo['sincronizacao'] = {'erro': str(exc)[:200]}
+                erros.append({'veiculo': 'Site da loja', 'erro': f'Não foi possível ler o site: {str(exc)[:160]}'})
+                log(f"Falha ao sincronizar estoque: {exc}")
+            _progresso(execucao, sincronizacao=resumo['sincronizacao'] or {}, erros=erros)
+
+        veiculos = list(
+            VeiculoAnuncio.objects.filter(ativo=True)
+            .exclude(foto_principal_url__isnull=True)
+            .exclude(foto_principal_url='')
+        )
+        _progresso(execucao, etapa='Escrevendo os anúncios com o Gemini...', total=len(veiculos), feito=0)
+
+        for indice, veiculo in enumerate(veiculos, start=1):
+            nome = ' '.join(p for p in [veiculo.marca, veiculo.modelo] if p) or veiculo.titulo
+            _progresso(execucao, etapa=f'Escrevendo anúncio: {nome}', feito=indice - 1)
+            try:
+                resultado = atualizar_anuncio(veiculo, forcar=forcar)
+            except Exception as exc:
+                resumo['erros'] += 1
+                erros.append({'veiculo': nome, 'erro': str(exc)[:200]})
+                logger.exception('Erro no anúncio da TV de %s', veiculo.external_id)
+                log(f"Erro em {veiculo}: {exc}")
+                _progresso(execucao, erros=erros)
+                continue
+            chave = {'gerado': 'gerados', 'padrao': 'padrao', 'mantido': 'mantidos'}[resultado]
+            resumo[chave] += 1
+            if resultado == 'padrao':
+                erros.append({'veiculo': nome, 'erro': 'Gemini não respondeu; ficou o texto padrão (tenta de novo na próxima vez).'})
+            _progresso(
+                execucao, feito=indice, gerados=resumo['gerados'], padrao=resumo['padrao'],
+                mantidos=resumo['mantidos'], erros=erros,
+            )
+
+        _progresso(execucao, status='CONCLUIDO', etapa='Concluído', concluido_em=timezone.now())
+    except Exception as exc:
+        logger.exception('Falha na atualização dos anúncios da TV')
+        erros.append({'veiculo': '-', 'erro': str(exc)[:200]})
+        _progresso(execucao, status='ERRO', etapa=f'Parou com erro: {str(exc)[:150]}', erros=erros,
+                   concluido_em=timezone.now())
+        raise
 
     log(f"Anúncios da TV: {resumo}")
     return resumo

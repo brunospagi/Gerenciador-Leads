@@ -44,7 +44,10 @@ def build_driver(headless=True):
     chromedriver_bin = os.getenv('CHROMEDRIVER_BIN')
     service = Service(executable_path=chromedriver_bin) if chromedriver_bin else Service()
 
-    return webdriver.Chrome(service=service, options=options)
+    driver = webdriver.Chrome(service=service, options=options)
+    # Sem isso um driver.get() pode ficar esperando para sempre se o site travar.
+    driver.set_page_load_timeout(60)
+    return driver
 
 
 def _texto(el):

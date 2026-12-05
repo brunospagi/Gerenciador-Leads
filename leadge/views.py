@@ -2,7 +2,7 @@ import threading
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.cache import cache
+from django.utils import timezone
 from django.http import HttpResponseNotModified, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -11,7 +11,7 @@ from django.views.generic import CreateView, DeleteView, ListView, TemplateView,
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 
 from .forms import BannerForm, TVProgramacaoItemForm, TVVideoForm
-from .models import Banner, TVAnuncioVeiculo, TVProgramacaoItem, TVVideo
+from .models import Banner, TVAnuncioVeiculo, TVProgramacaoItem, TVVideo, TVVitrineExecucao
 from .services import get_tv_programacao_ativa, get_tv_programacao_ativa_lista
 from .tv_estado import montar_estado
 
@@ -108,7 +108,7 @@ class TVGestaoView(LoginRequiredMixin, AdminRequiredMixin, TemplateView):
             .filter(veiculo__ativo=True)
             .order_by('veiculo__marca', 'veiculo__modelo')
         )
-        context['vitrine_rodando'] = bool(cache.get(VITRINE_LOCK))
+        context['vitrine_execucao'] = _execucao_json(TVVitrineExecucao.objects.order_by('-iniciado_em').first())
         return context
 
 
@@ -164,35 +164,71 @@ class TVProgramacaoDeleteView(LoginRequiredMixin, AdminRequiredMixin, DeleteView
         return super().delete(request, *args, **kwargs)
 
 
-VITRINE_LOCK = 'tv:vitrine:rodando'
-
-
-def _rodar_vitrine_em_segundo_plano(forcar):
+def _rodar_vitrine_em_segundo_plano(execucao_id, forcar):
     from django.db import close_old_connections
 
     from .vitrine import atualizar_vitrine
 
+    close_old_connections()
     try:
-        atualizar_vitrine(sincronizar=True, forcar=forcar)
+        execucao = TVVitrineExecucao.objects.get(pk=execucao_id)
+        atualizar_vitrine(sincronizar=True, forcar=forcar, execucao=execucao)
+    except Exception:
+        # O erro já foi gravado na execução para aparecer na tela.
+        pass
     finally:
-        cache.delete(VITRINE_LOCK)
         close_old_connections()
 
 
+def _execucao_json(execucao):
+    if not execucao:
+        return {'existe': False}
+    status = 'PARADO' if execucao.parado else execucao.status
+    return {
+        'existe': True,
+        'id': execucao.pk,
+        'status': status,
+        'em_andamento': execucao.em_andamento,
+        'origem': execucao.get_origem_display(),
+        'etapa': execucao.etapa,
+        'total': execucao.total,
+        'feito': execucao.feito,
+        'percentual': execucao.percentual,
+        'gerados': execucao.gerados,
+        'padrao': execucao.padrao,
+        'mantidos': execucao.mantidos,
+        'erros': execucao.erros[-20:],
+        'total_erros': len(execucao.erros),
+        'iniciado_em': timezone.localtime(execucao.iniciado_em).strftime('%d/%m %H:%M'),
+        'concluido_em': (
+            timezone.localtime(execucao.concluido_em).strftime('%d/%m %H:%M') if execucao.concluido_em else None
+        ),
+    }
+
+
 class TVVitrineAtualizarView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Roda agora a mesma rotina de segunda-feira (estoque do site + textos)."""
+    """Roda agora a mesma rotina de segunda-feira (estoque do site + textos), em segundo plano."""
 
     def post(self, request, *args, **kwargs):
+        from .vitrine import iniciar_execucao
+
         forcar = request.POST.get('forcar') == '1'
-        if not cache.add(VITRINE_LOCK, True, 60 * 60):
-            messages.info(request, "A atualização dos anúncios já está em andamento.")
-            return redirect('tv_gestao')
-        threading.Thread(target=_rodar_vitrine_em_segundo_plano, args=(forcar,), daemon=True).start()
-        messages.success(
-            request,
-            "Atualização dos anúncios iniciada. Leva alguns minutos; a TV pega as novidades sozinha.",
-        )
-        return redirect('tv_gestao')
+        execucao = iniciar_execucao(origem='BOTAO', usuario=request.user)
+        if execucao is None:
+            messages.info(request, "A atualização dos anúncios já está em andamento. Acompanhe o progresso abaixo.")
+            return redirect(f"{reverse_lazy('tv_gestao')}#anuncios")
+        threading.Thread(
+            target=_rodar_vitrine_em_segundo_plano, args=(execucao.pk, forcar), daemon=True,
+        ).start()
+        return redirect(f"{reverse_lazy('tv_gestao')}#anuncios")
+
+
+class TVVitrineProgressoView(LoginRequiredMixin, AdminRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        execucao = TVVitrineExecucao.objects.order_by('-iniciado_em').first()
+        response = JsonResponse(_execucao_json(execucao))
+        response['Cache-Control'] = 'no-store'
+        return response
 
 
 class TVAnuncioToggleView(LoginRequiredMixin, AdminRequiredMixin, View):
