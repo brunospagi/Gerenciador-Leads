@@ -1,79 +1,223 @@
 {% extends 'base.html' %}
 
-{% block title %}Configuração Global da TV{% endblock %}
+{% block title %}Configuração da TV{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
+<style>
+    .tv-cfg .secao { border: 1px solid #e4e4e7; border-radius: 12px; background: #fff; margin-bottom: 1.25rem; }
+    .tv-cfg .secao > header { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid #f0f0f2; }
+    .tv-cfg .secao > header i { width: 2rem; height: 2rem; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #f4f4f5; color: #3f3f46; }
+    .tv-cfg .secao > header h6 { margin: 0; font-weight: 600; }
+    .tv-cfg .secao > header small { display: block; color: #71717a; font-weight: 400; }
+    .tv-cfg .secao .corpo { padding: 1.1rem 1.25rem 1.25rem; }
+    .tv-cfg .chave { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 0; }
+    .tv-cfg .chave + .chave { border-top: 1px dashed #ececef; }
+    .tv-cfg .chave label { margin: 0; }
+    .tv-cfg .chave .form-check-input { width: 2.6em; height: 1.35em; margin: 0; cursor: pointer; background-repeat: no-repeat; background-size: contain; flex-shrink: 0; }
+    .tv-cfg .chave .form-check { margin: 0; padding: 0; }
+    .tv-cfg .form-check-input:checked { background-color: #9f1c24; border-color: #9f1c24; }
+    .tv-cfg .dica { color: #71717a; font-size: .82rem; display: block; margin-top: .3rem; }
+    .tv-cfg .agenda { background: #fafafa; border: 1px solid #ececef; border-radius: 10px; padding: .7rem .9rem; font-size: .85rem; color: #52525b; }
+    .tv-cfg .agenda b { color: #18181b; }
+    .tv-cfg .rodape-form { position: sticky; bottom: 0; background: rgba(250,250,250,.94); backdrop-filter: blur(6px); border-top: 1px solid #e4e4e7; padding: .9rem 0; margin-top: .5rem; }
+</style>
+
+<div class="container mt-4 tv-cfg">
     <div class="row justify-content-center">
         <div class="col-lg-9">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0 text-primary"><i class="fa fa-cog me-2"></i>Configuração Global da TV (Fallback)</h5>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="mb-1">Configuração da TV</h4>
+                    <small class="text-muted">Tudo o que aparece na TV da loja, num lugar só. Horários no fuso de Brasília.</small>
                 </div>
-                <div class="card-body">
-                    <form method="post" enctype="multipart/form-data">
-                        {% csrf_token %}
+                <a href="{% url 'tv_video_display' %}" target="_blank" class="btn btn-outline-dark btn-sm"><i class="fa fa-play-circle me-1"></i>Abrir TV</a>
+            </div>
 
-                        {% if form.errors %}
-                            <div class="alert alert-danger">Corrija os erros para continuar.</div>
-                        {% endif %}
 
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% if form.errors %}
+                    <div class="alert alert-danger">Corrija os campos marcados para salvar.
+                        {% for campo in form %}{% if campo.errors %}<div class="small mt-1"><b>{{ campo.label }}:</b> {{ campo.errors|join:" " }}</div>{% endif %}{% endfor %}
+                    </div>
+                {% endif %}
+
+                {# ---------------- vídeo padrão ---------------- #}
+                <section class="secao">
+                    <header><i class="fa fa-film"></i><h6>Vídeo padrão<small>Toca quando nenhum item da programação estiver no ar.</small></h6></header>
+                    <div class="corpo">
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Título</label>
+                            <label class="form-label fw-semibold" for="{{ form.titulo.id_for_label }}">Título</label>
                             {{ form.titulo }}
                         </div>
-
                         <div class="mb-3">
-                            <label class="form-label fw-bold">URL do Vídeo</label>
+                            <label class="form-label fw-semibold" for="{{ form.video_url.id_for_label }}">URL do vídeo</label>
                             {{ form.video_url }}
-                            <small class="text-muted d-block mt-1">Use embed do YouTube ou URL direta. MP4 tem prioridade se enviado.</small>
+                            <span class="dica">Embed do YouTube ou link direto de MP4. O arquivo enviado abaixo tem prioridade.</span>
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Upload MP4 (Opcional)</label>
+                        <div>
+                            <label class="form-label fw-semibold" for="{{ form.video_mp4.id_for_label }}">Arquivo MP4 (opcional)</label>
                             {{ form.video_mp4 }}
-                            {% if form.instance.video_mp4 %}
-                                <small class="d-block mt-1">Atual: <a href="{{ form.instance.video_mp4.url }}" target="_blank">ver arquivo</a></small>
-                            {% endif %}
+                            {% if form.instance.video_mp4 %}<span class="dica">Atual: <a href="{{ form.instance.video_mp4.url }}" target="_blank">ver arquivo</a></span>{% endif %}
                         </div>
+                    </div>
+                </section>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Chave API NewsData</label>
-                            {{ form.newsdata_api_key }}
+                {# ---------------- anúncios dos veículos ---------------- #}
+                <section class="secao">
+                    <header><i class="fa fa-car"></i><h6>Anúncios dos veículos<small>Cards com fotos e texto do Gemini entre os vídeos.</small></h6></header>
+                    <div class="corpo">
+                        <div class="chave">
+                            <label for="{{ form.vitrine_ativa.id_for_label }}">{{ form.vitrine_ativa.label }}</label>
+                            <div class="form-check form-switch">{{ form.vitrine_ativa }}</div>
                         </div>
-
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">Ticker Manual (Opcional)</label>
-                            {{ form.manual_news_ticker }}
+                        <div class="chave">
+                            <label for="{{ form.qr_ativo.id_for_label }}">{{ form.qr_ativo.label }}</label>
+                            <div class="form-check form-switch">{{ form.qr_ativo }}</div>
                         </div>
-
-                        <hr class="my-4">
-                        <h6 class="fw-bold mb-3">Anúncios dos veículos entre os vídeos</h6>
-                        <div class="form-check form-switch mb-3">
-                            {{ form.vitrine_ativa }}
-                            <label class="form-check-label" for="{{ form.vitrine_ativa.id_for_label }}">{{ form.vitrine_ativa.label }}</label>
-                        </div>
-                        <div class="row g-3 mb-4">
+                        <div class="row g-3 mt-1">
                             <div class="col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.vitrine_por_intervalo.id_for_label }}">Veículos por intervalo</label>
+                                <label class="form-label fw-semibold" for="{{ form.vitrine_por_intervalo.id_for_label }}">Veículos por intervalo</label>
                                 {{ form.vitrine_por_intervalo }}
-                                <small class="text-muted d-block mt-1">{{ form.vitrine_por_intervalo.help_text }}</small>
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label fw-bold" for="{{ form.vitrine_segundos.id_for_label }}">Segundos de cada anúncio</label>
+                                <label class="form-label fw-semibold" for="{{ form.vitrine_segundos.id_for_label }}">Segundos de cada anúncio</label>
                                 {{ form.vitrine_segundos }}
                             </div>
                         </div>
-
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{% url 'tv_gestao' %}" class="btn btn-light border">Cancelar</a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fa fa-save me-1"></i>Salvar Configuração
-                            </button>
+                        <hr class="my-3">
+                        <div class="chave">
+                            <label for="{{ form.vitrine_auto.id_for_label }}">{{ form.vitrine_auto.label }}<span class="dica">Busca o estoque no site e gera o texto só dos veículos novos ou alterados.</span></label>
+                            <div class="form-check form-switch">{{ form.vitrine_auto }}</div>
                         </div>
-                    </form>
+                        <div class="row g-3 mt-1">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold" for="{{ form.vitrine_dia_semana.id_for_label }}">Dia da semana</label>
+                                {{ form.vitrine_dia_semana }}
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold" for="{{ form.vitrine_hora.id_for_label }}">Hora (0 a 23)</label>
+                                {{ form.vitrine_hora }}
+                            </div>
+                        </div>
+                        <div class="agenda mt-3">
+                            {% if proxima_vitrine %}Próxima atualização automática: <b>{{ proxima_vitrine|date:"l, d/m \à\s H:i" }}</b>.{% else %}Atualização automática desligada.{% endif %}
+                            {% if ultima_vitrine %} Última: {{ ultima_vitrine.iniciado_em|date:"d/m H:i" }} ({{ ultima_vitrine.get_status_display|lower }}).{% endif %}
+                            Para rodar agora, use "Atualizar agora" na <a href="{% url 'tv_gestao' %}">gestão da TV</a>.
+                        </div>
+                    </div>
+                </section>
+
+                {# ---------------- notícias ---------------- #}
+                <section class="secao">
+                    <header><i class="fa fa-newspaper"></i><h6>Notícias<small>Manchetes do UOL e do g1, metade de cada.</small></h6></header>
+                    <div class="corpo">
+                        <div class="row g-3">
+                            <div class="col-sm-7">
+                                <label class="form-label fw-semibold" for="{{ form.fonte_noticias.id_for_label }}">Fonte</label>
+                                {{ form.fonte_noticias }}
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label fw-semibold" for="{{ form.editoria_noticias.id_for_label }}">Assunto</label>
+                                {{ form.editoria_noticias }}
+                            </div>
+                        </div>
+                        <div class="chave mt-2">
+                            <label for="{{ form.noticias_cards_ativo.id_for_label }}">{{ form.noticias_cards_ativo.label }}</label>
+                            <div class="form-check form-switch">{{ form.noticias_cards_ativo }}</div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold" for="{{ form.noticias_por_intervalo.id_for_label }}">Cards por intervalo</label>
+                                {{ form.noticias_por_intervalo }}
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold" for="{{ form.noticias_segundos.id_for_label }}">Segundos de cada card</label>
+                                {{ form.noticias_segundos }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="{{ form.noticias_horarios.id_for_label }}">Horários de busca</label>
+                                {{ form.noticias_horarios }}
+                                <span class="dica">{{ form.noticias_horarios.help_text }} Cada busca é 1 acesso a cada portal.</span>
+                            </div>
+                        </div>
+                        <div class="agenda mt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span>
+                                {% if form.instance.noticias_atualizadas_em %}Última busca: <b>{{ form.instance.noticias_atualizadas_em|date:"d/m H:i" }}</b> ({{ form.instance.noticias_salvas|length }} manchetes).{% else %}Ainda não buscou.{% endif %}
+                                {% if proxima_busca_noticias %} Próxima: <b>{{ proxima_busca_noticias|date:"d/m H:i" }}</b>.{% endif %}
+                            </span>
+                            <button type="submit" name="buscar_noticias" value="1" class="btn btn-sm btn-outline-dark"><i class="fa fa-sync me-1"></i>Salvar e buscar agora</button>
+                        </div>
+                        <details class="mt-3">
+                            <summary class="small text-muted">Texto manual e NewsData</summary>
+                            <div class="mt-2">
+                                <label class="form-label fw-semibold" for="{{ form.manual_news_ticker.id_for_label }}">Texto manual da barra</label>
+                                {{ form.manual_news_ticker }}
+                                <span class="dica">Quando preenchido, substitui as manchetes na barra. Separe com " | ".</span>
+                            </div>
+                            <div class="mt-2">
+                                <label class="form-label fw-semibold" for="{{ form.newsdata_api_key.id_for_label }}">Chave NewsData (só se a fonte for NewsData)</label>
+                                {{ form.newsdata_api_key }}
+                            </div>
+                        </details>
+                    </div>
+                </section>
+
+                {# ---------------- barra e clima ---------------- #}
+                <section class="secao">
+                    <header><i class="fa fa-cloud-sun"></i><h6>Barra de baixo e clima<small>Hora, clima pela WeatherAPI e manchetes rolando.</small></h6></header>
+                    <div class="corpo">
+                        <div class="chave">
+                            <label for="{{ form.barra_ativa.id_for_label }}">{{ form.barra_ativa.label }}<span class="dica">Desligada, os vídeos e anúncios ocupam a tela inteira.</span></label>
+                            <div class="form-check form-switch">{{ form.barra_ativa }}</div>
+                        </div>
+                        <div class="chave">
+                            <label for="{{ form.barra_noticias_ativa.id_for_label }}">{{ form.barra_noticias_ativa.label }}</label>
+                            <div class="form-check form-switch">{{ form.barra_noticias_ativa }}</div>
+                        </div>
+                        <div class="chave">
+                            <label for="{{ form.clima_ativo.id_for_label }}">{{ form.clima_ativo.label }}</label>
+                            <div class="form-check form-switch">{{ form.clima_ativo }}</div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-sm-7">
+                                <label class="form-label fw-semibold" for="{{ form.clima_cidade.id_for_label }}">Cidade</label>
+                                {{ form.clima_cidade }}
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label fw-semibold" for="{{ form.clima_minutos.id_for_label }}">Atualizar a cada (min)</label>
+                                {{ form.clima_minutos }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="{{ form.weatherapi_key.id_for_label }}">Chave da WeatherAPI</label>
+                                {{ form.weatherapi_key }}
+                                <span class="dica">{{ form.weatherapi_key.help_text }} Fica só no servidor; a TV nunca vê a chave.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {# ---------------- tela ---------------- #}
+                <section class="secao">
+                    <header><i class="fa fa-tv"></i><h6>Tela da TV<small>Ajuste para TVs que cortam as bordas.</small></h6></header>
+                    <div class="corpo">
+                        <div class="row g-3">
+                            <div class="col-sm-5">
+                                <label class="form-label fw-semibold" for="{{ form.tela_margem.id_for_label }}">{{ form.tela_margem.label }}</label>
+                                {{ form.tela_margem }}
+                            </div>
+                            <div class="col-sm-7 d-flex align-items-end">
+                                <span class="dica">{{ form.tela_margem.help_text }} A TV aplica a mudança em até 15 minutos, entre um vídeo e outro.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="rodape-form d-flex justify-content-end gap-2">
+                    <a href="{% url 'tv_gestao' %}" class="btn btn-light border">Voltar</a>
+                    <button type="submit" class="btn btn-primary"><i class="fa fa-save me-1"></i>Salvar configuração</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>

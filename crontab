@@ -8,8 +8,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 0 8 * * * root /usr/local/bin/python /app/manage.py check_overdue_clients >> /app/cron.log 2>&1
 
 
-# Anúncios dos veículos na TV da loja: toda segunda de madrugada (04:00 no relógio do
-# container; se ele estiver em UTC, é 01:00 em Brasília. Os dois são horário de pouco uso).
-# Busca o estoque no site e só chama o Gemini para veículos novos ou alterados.
+# TV da loja: roda de hora em hora e só faz algo nos horários escolhidos na
+# configuração da TV (/tv/gestao/configuracao/): busca das notícias (UOL + g1) e
+# atualização semanal dos anúncios dos veículos. Os horários seguem o fuso de
+# Brasília (TIME_ZONE do Django), não o relógio do container.
 # O cron não herda o ENV do Dockerfile, por isso o caminho do Chromium vai na linha.
-0 4 * * 1 root CHROME_BIN=/usr/bin/chromium CHROMEDRIVER_BIN=/usr/bin/chromedriver /usr/local/bin/python /app/manage.py atualizar_tv_vitrine >> /app/cron.log 2>&1
+2 * * * * root CHROME_BIN=/usr/bin/chromium CHROMEDRIVER_BIN=/usr/bin/chromedriver /usr/local/bin/python /app/manage.py agendador_tv >> /app/cron.log 2>&1

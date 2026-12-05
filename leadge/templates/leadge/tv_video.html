@@ -12,7 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         /* Tudo em rem: 1rem = 16px numa TV Full HD e escala junto em HD/4K. */
-        html { font-size: calc(100vw / 120); }
+        /* Escala pela menor dimensão: cabe em 16:9, 16:10, 4:3, HD, Full HD e 4K sem rolagem. */
+        html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
         :root {
             --brand: #9f1c24;
             --brand-soft: #e7b8bb;
@@ -29,9 +30,13 @@
             font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
+        /* Margem para TVs com overscan (corta as bordas): /tv-video/?margem=3 (em %). */
+        #tela { position: fixed; inset: var(--margem, 0); overflow: hidden; }
 
         /* ---------- palco ---------- */
         #palco { position: absolute; inset: 0 0 var(--barra) 0; overflow: hidden; background: #000; }
+        #tela.sem-barra { --barra: 0px; }
+        #tela.sem-barra #barra { display: none; }
         .camada { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
         .camada.visivel { opacity: 1; }
         .camada video, .camada iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
@@ -77,6 +82,37 @@
         .anuncio.visivel .progresso i { animation: progresso var(--dur-slide, 12s) linear forwards; }
         @keyframes progresso { to { transform: scaleX(1); } }
 
+        /* ---------- card de notícia (mesmo molde do anúncio) ---------- */
+        /* Selos dos portais: desenhados aqui, nas cores de cada um (não são os logotipos oficiais). */
+        .portal {
+            display: inline-flex; align-items: center; justify-content: center; font-weight: 900;
+            line-height: 1; border-radius: .45em; padding: .28em .5em .3em; letter-spacing: -.02em;
+            box-shadow: 0 .15em .6em rgba(0,0,0,.25);
+        }
+        .portal-g1 { background: #c4170c; color: #fff; text-transform: lowercase; }
+        .portal-uol { background: #ffcc00; color: #141414; letter-spacing: .02em; }
+        .noticia { --portal: #a1a1aa; }
+        .noticia.de-g1 { --portal: #c4170c; }
+        .noticia.de-uol { --portal: #ffcc00; }
+        .noticia .painel { border-left: .4rem solid var(--portal); }
+        .noticia .progresso i { background: var(--portal); }
+        .noticia .foto .portal { position: absolute; left: 2.5rem; top: 2.5rem; font-size: 2.6rem; }
+        .noticia .topo .selo { display: inline-flex; align-items: center; gap: .8rem; }
+        .noticia .topo .selo .portal { font-size: 1.25rem; }
+        .noticia.sem-foto .foto { background: radial-gradient(circle at 50% 45%, #2a2a2e, #141416); }
+        .noticia.sem-foto .foto .portal { inset: 0; margin: auto; width: max-content; height: max-content; font-size: 11rem; }
+        .noticia h2.manchete {
+            font-size: 3.6rem; line-height: 1.12; font-weight: 800; letter-spacing: -.06rem; margin: 2.1rem 0 0;
+            display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .noticia p.resumo {
+            font-size: 1.8rem; line-height: 1.45; color: #d4d4d8; margin: 1.6rem 0 0;
+            display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .noticia .quando .portal { font-size: 2.2rem; }
+        .noticia .quando span:not(.portal) { display: block; margin-top: .6rem; }
+        .noticia .quando span:not(.portal) { font-size: 1.5rem; color: var(--muted); }
+
         /* ---------- barra inferior ---------- */
         #barra {
             position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra);
@@ -87,9 +123,20 @@
         .b-hora b { font-size: 3.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
         .b-hora span { font-size: 1.3rem; color: var(--muted); margin-top: .4rem; white-space: nowrap; }
         .b-clima { padding: 0 2.25rem; gap: 1rem; border-right: 1px solid var(--line); }
-        .b-clima svg { width: 2.75rem; height: 2.75rem; }
+        /* Selo do clima: ícone branco num bloco com a cor do tempo. */
+        .b-clima .tempo {
+            width: 4.3rem; height: 4.3rem; border-radius: 1.1rem; display: flex; align-items: center; justify-content: center;
+            color: #fff; background: linear-gradient(145deg, #52525b, #27272a); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+        }
+        .b-clima .tempo svg { width: 2.7rem; height: 2.7rem; }
+        .b-clima .tempo.sol { background: linear-gradient(145deg, #fbbf24, #ea580c); }
+        .b-clima .tempo.sol-nuvem { background: linear-gradient(145deg, #f59e0b, #64748b 75%); }
+        .b-clima .tempo.nuvem, .b-clima .tempo.nevoa, .b-clima .tempo.vento { background: linear-gradient(145deg, #94a3b8, #475569); }
+        .b-clima .tempo.chuva { background: linear-gradient(145deg, #38bdf8, #1d4ed8); }
+        .b-clima .tempo.raio { background: linear-gradient(145deg, #a78bfa, #4c1d95); }
         .b-clima b { font-size: 2.4rem; font-weight: 700; }
         .b-clima span { font-size: 1.25rem; color: var(--muted); line-height: 1.3; }
+        .b-clima small { display: block; font-size: .85rem; color: #71717a; margin-top: .15rem; }
         .b-clima[hidden] { display: none !important; }
         .b-ticker {
             flex: 1; min-width: 0; overflow: hidden; position: relative;
@@ -98,6 +145,8 @@
         }
         .b-ticker .trilho { display: inline-flex; white-space: nowrap; font-size: 2rem; font-weight: 500; will-change: transform; }
         .b-ticker .trilho span { padding-right: 1.6rem; }
+        .b-ticker .trilho { align-items: center; }
+        .b-ticker .trilho .portal { font-size: 1.15rem; margin-right: .8rem; box-shadow: none; }
         .b-ticker .trilho em { font-style: normal; color: var(--brand-soft); padding-right: 1.6rem; }
         @keyframes rolar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         .b-logo { padding: 0 2.5rem; border-left: 1px solid var(--line); }
@@ -105,6 +154,7 @@
     </style>
 </head>
 <body>
+    <div id="tela">
     <div id="palco"></div>
 
     <div id="barra">
@@ -112,6 +162,7 @@
         <div class="b-clima" id="clima" hidden></div>
         <div class="b-ticker"><div class="trilho" id="trilho"></div></div>
         <div class="b-logo"><img src="{% static 'images/logo-spagi-motors.webp' %}" alt="Spagi Motors"></div>
+    </div>
     </div>
 
     {{ estado|json_script:"tv-estado" }}
@@ -128,7 +179,7 @@
 
         var estado = JSON.parse(document.getElementById('tv-estado').textContent);
         var estadoPendente = null;
-        var posVideo = 0, posSlide = 0, slidesNoIntervalo = 0;
+        var posVideo = 0, posSlide = 0, posNoticia = 0;
         var timer = null, token = 0;
         var abertoEm = Date.now();
 
@@ -144,6 +195,21 @@
         function slidesAtivos() {
             return (estado.config.vitrine_ativa && estado.slides) ? estado.slides : [];
         }
+        function noticiasAtivas() {
+            return (estado.config.noticias_por_intervalo && estado.noticias) ? estado.noticias : [];
+        }
+
+        // Intervalo entre vídeos: N anúncios de veículos e depois M notícias.
+        var fila = [];
+        function montarIntervalo() {
+            var slides = slidesAtivos(), noticias = noticiasAtivas();
+            var nCarros = Math.min(estado.config.vitrine_por_intervalo || 3, slides.length);
+            var nNoticias = Math.min(estado.config.noticias_por_intervalo || 0, noticias.length);
+            var itens = [];
+            for (var i = 0; i < nCarros; i++) { itens.push(slides[posSlide % slides.length]); posSlide = (posSlide + 1) % slides.length; }
+            for (var j = 0; j < nNoticias; j++) { itens.push(noticias[posNoticia % noticias.length]); posNoticia = (posNoticia + 1) % noticias.length; }
+            return itens;
+        }
 
         function proximo() {
             clearTimeout(timer);
@@ -153,26 +219,27 @@
             if (estadoPendente) {
                 estado = estadoPendente;
                 estadoPendente = null;
+                posSlide = posSlide % Math.max(slidesAtivos().length, 1);
+                posNoticia = posNoticia % Math.max(noticiasAtivas().length, 1);
                 guardarMidias();
+                aplicarMargem();
             }
 
             var videos = estado.videos || [];
-            var slides = slidesAtivos();
-            var porIntervalo = estado.config.vitrine_por_intervalo || 3;
+            if (!fila.length && !videos.length) fila = montarIntervalo();   // sem vídeo: só cards
 
-            var mostrarSlide = slides.length && (videos.length === 0 || slidesNoIntervalo > 0);
-            if (mostrarSlide) {
-                var slide = slides[posSlide % slides.length];
-                posSlide = (posSlide + 1) % slides.length;
-                slidesNoIntervalo = slidesNoIntervalo > 0 ? slidesNoIntervalo - 1 : 0;
-                mostrarAnuncio(slide, slides[posSlide % slides.length]);
+            if (fila.length) {
+                var item = fila.shift();
+                var seguinte = fila[0];
+                if (item.tipo === 'noticia') mostrarNoticia(item, seguinte);
+                else mostrarAnuncio(item, seguinte);
                 return;
             }
             if (videos.length) {
                 var video = videos[posVideo % videos.length];
                 posVideo = (posVideo + 1) % videos.length;
-                slidesNoIntervalo = slides.length ? Math.min(porIntervalo, slides.length) : 0;
-                tocarVideo(video, videos.length === 1 && !slides.length);
+                fila = montarIntervalo();
+                tocarVideo(video, videos.length === 1 && !fila.length);
                 return;
             }
             trocarCamada(el('div', 'camada aviso', 'Nenhum vídeo ou anúncio configurado. Ajuste em Gestão da TV.'));
@@ -313,12 +380,80 @@
             }, porFoto * 1000);
 
             // Já pede ao navegador a primeira foto do próximo anúncio.
-            if (seguinte && seguinte.fotos && seguinte.fotos[0]) { new Image().src = seguinte.fotos[0]; }
+            var proxima = seguinte && (seguinte.imagem || (seguinte.fotos && seguinte.fotos[0]));
+            if (proxima) { new Image().src = proxima; }
 
             timer = setTimeout(function () {
                 clearInterval(troca);
                 if (meuToken === token) proximo();
             }, dur * 1000);
+        }
+
+        function seloPortal(fonte) {
+            var chave = (fonte || '').toLowerCase();
+            return el('span', 'portal portal-' + chave, fonte);
+        }
+
+        function tempoAtras(iso) {
+            if (!iso) return '';
+            var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+            if (!isFinite(min) || min < 0) return '';
+            if (min < 60) return 'há ' + Math.max(min, 1) + ' min';
+            var h = Math.round(min / 60);
+            if (h < 24) return 'há ' + h + ' h';
+            var d = Math.round(h / 24);
+            return 'há ' + d + (d === 1 ? ' dia' : ' dias');
+        }
+
+        function mostrarNoticia(n, seguinte) {
+            var meuToken = token;
+            var dur = estado.config.noticias_segundos || 12;
+            var c = el('div', 'camada anuncio noticia de-' + (n.fonte || '').toLowerCase() + (n.imagem ? '' : ' sem-foto'));
+            c.style.setProperty('--dur-slide', dur + 's');
+            c.style.setProperty('--dur-foto', (dur + 1) + 's');
+
+            var foto = el('div', 'foto');
+            if (n.imagem) {
+                var img = el('img', 'grande ativa');
+                img.src = n.imagem; img.alt = '';
+                img.onerror = function () { c.classList.add('sem-foto'); img.remove(); };
+                foto.appendChild(img);
+            }
+            foto.appendChild(seloPortal(n.fonte));
+
+            var painel = el('div', 'painel');
+            var topo = el('div', 'topo');
+            var selo = el('span', 'selo', 'Notícias');
+            selo.appendChild(seloPortal(n.fonte));
+            topo.appendChild(selo);
+            var logo = el('img'); logo.src = LOGO; logo.alt = 'Spagi Motors';
+            topo.appendChild(logo);
+            painel.appendChild(topo);
+            painel.appendChild(el('h2', 'manchete', n.texto));
+            if (n.resumo) painel.appendChild(el('p', 'resumo', n.resumo));
+            var rodape = el('div', 'rodape');
+            var quando = el('div', 'quando');
+            quando.appendChild(seloPortal(n.fonte));
+            var atras = tempoAtras(n.publicado);
+            if (atras) quando.appendChild(el('span', '', atras));
+            rodape.appendChild(quando);
+            if (n.qr) {
+                var qr = el('div', 'qr');
+                qr.innerHTML = n.qr;   // SVG gerado pelo servidor (segno)
+                qr.appendChild(el('div', '', 'Leia no celular'));
+                rodape.appendChild(qr);
+            }
+            painel.appendChild(rodape);
+
+            c.appendChild(foto);
+            c.appendChild(painel);
+            var prog = el('div', 'progresso'); prog.appendChild(el('i'));
+            c.appendChild(prog);
+            trocarCamada(c);
+
+            var proxFoto = seguinte && (seguinte.imagem || (seguinte.fotos && seguinte.fotos[0]));
+            if (proxFoto) { new Image().src = proxFoto; }
+            timer = setTimeout(function () { if (meuToken === token) proximo(); }, dur * 1000);
         }
 
         /* ---------------- barra: hora, clima, notícias ---------------- */
@@ -336,25 +471,32 @@
         }
 
         var ICONES = {
-            'sol': '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-            'sol-nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#fbbf24" d="M8 3v1.5M3.5 8H2M4.5 4.5l1 1M12.5 5.5l-1 1"/><circle stroke="#fbbf24" cx="8" cy="8" r="3"/><path stroke="#e4e4e7" fill="#18181b" d="M17.5 20H8a4 4 0 1 1 .7-7.9A5 5 0 0 1 18 13a3.5 3.5 0 0 1-.5 7z"/></svg>',
-            'nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>',
-            'chuva': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#60a5fa" d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
-            'raio': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#fbbf24" d="M12 14l-2 4h4l-2 4"/></svg>',
-            'nevoa': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M2 13h18M6 17h14"/></svg>',
-            'vento': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
+            'sol': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+            'sol-nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2.5V4M3.5 8H2M4.5 4.5l1 1M12.5 5.5l-1 1"/><path d="M5.2 9.6A3 3 0 0 1 10.7 7"/><path d="M17.5 20H8a4 4 0 1 1 .7-7.9A5 5 0 0 1 18 13a3.5 3.5 0 0 1-.5 7z"/></svg>',
+            'nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>',
+            'chuva': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+            'raio': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path d="M12 14l-2 4h4l-2 4"/></svg>',
+            'nevoa': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M2 13h18M6 17h14"/></svg>',
+            'vento': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
         };
 
         function mostrarClima() {
             var c = estado.clima || {};
             var caixa = document.getElementById('clima');
             if (c.temperatura == null) { caixa.hidden = true; return; }
-            caixa.innerHTML = ICONES[c.icone] || ICONES['sol-nuvem'];
+            caixa.textContent = '';
+            var tile = el('div', 'tempo ' + (ICONES[c.icone] ? c.icone : 'sol-nuvem'));
+            tile.innerHTML = ICONES[c.icone] || ICONES['sol-nuvem'];
+            caixa.appendChild(tile);
             caixa.appendChild(el('b', '', c.temperatura + '°'));
             var txt = el('span');
             txt.appendChild(document.createTextNode(c.descricao || ''));
             txt.appendChild(document.createElement('br'));
-            txt.appendChild(document.createTextNode(c.cidade || ''));
+            var extras = [];
+            if (c.maxima != null && c.minima != null) extras.push('↑' + c.maxima + '° ↓' + c.minima + '°');
+            if (c.chuva != null) extras.push('chuva ' + c.chuva + '%');
+            txt.appendChild(document.createTextNode(extras.length ? extras.join(' · ') : (c.cidade || '')));
+            if (c.credito) txt.appendChild(el('small', '', c.credito));   // exigido no plano grátis da WeatherAPI
             caixa.appendChild(txt);
             caixa.hidden = false;
         }
@@ -371,8 +513,10 @@
             if (!itens.length) return;
             // Conteúdo duplicado para a rolagem emendar sem buraco.
             for (var vez = 0; vez < 2; vez++) {
-                itens.forEach(function (t) {
-                    trilho.appendChild(el('span', '', t));
+                itens.forEach(function (n) {
+                    if (typeof n === 'string') n = { texto: n, fonte: '' };
+                    if (n.fonte) trilho.appendChild(seloPortal(n.fonte));
+                    trilho.appendChild(el('span', '', n.texto));
                     trilho.appendChild(el('em', '', '•'));
                 });
             }
@@ -419,6 +563,44 @@
             navigator.serviceWorker.addEventListener('controllerchange', guardarMidias);
             navigator.serviceWorker.ready.then(function () { setTimeout(guardarMidias, 2000); });
         }
+
+        /* ---------------- app da TV: tela sempre ligada, tela cheia, overscan ---------------- */
+
+        // A margem vem da configuração da TV; ?margem=N na URL vale só para testar.
+        var margemDaUrl = new URLSearchParams(location.search).get('margem');
+        function aplicarBarra() {
+            document.getElementById('tela').classList.toggle('sem-barra', estado.config.barra === false);
+        }
+
+        function aplicarMargem() {
+            aplicarBarra();
+            var margem = parseFloat(margemDaUrl !== null ? margemDaUrl : (estado.config.margem || 0));
+            if (!(margem > 0 && margem <= 10)) margem = 0;
+            document.getElementById('tela').style.setProperty('--margem', margem ? margem + 'vh ' + margem + 'vw' : '0');
+            document.documentElement.style.fontSize = margem
+                ? 'min(calc(' + (100 - 2 * margem) + 'vw / 120), calc(' + (100 - 2 * margem) + 'vh / 67.5))'
+                : '';
+        }
+        aplicarMargem();
+
+        var travaTela = null;
+        function manterTelaLigada() {
+            if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+            navigator.wakeLock.request('screen').then(function (t) { travaTela = t; }).catch(function () {});
+        }
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') manterTelaLigada();
+        });
+        manterTelaLigada();
+
+        // Qualquer tecla do controle ou clique coloca em tela cheia (o navegador exige um gesto).
+        function telaCheia() {
+            var d = document.documentElement;
+            if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(function () {});
+            manterTelaLigada();
+        }
+        document.addEventListener('keydown', telaCheia);
+        document.addEventListener('click', telaCheia);
 
         atualizarHora();
         setInterval(atualizarHora, 15000);

@@ -39,6 +39,38 @@ class TVVideo(models.Model):
         blank=True,
         null=True
     )
+    FONTE_NOTICIAS_CHOICES = (
+        ('PORTAIS', 'UOL + g1 (metade de cada)'),
+        ('NEWSDATA', 'NewsData.io (precisa de chave)'),
+        ('MANUAL', 'Só o texto manual'),
+    )
+    EDITORIA_CHOICES = (
+        ('geral', 'Notícias gerais'),
+        ('parana', 'Paraná (g1 PR) + gerais do UOL'),
+        ('economia', 'Economia'),
+        ('carros', 'Carros'),
+    )
+    fonte_noticias = models.CharField(
+        max_length=10, choices=FONTE_NOTICIAS_CHOICES, default='PORTAIS',
+        verbose_name="Fonte das notícias da barra",
+        help_text="O texto manual, quando preenchido, sempre tem prioridade.",
+    )
+    editoria_noticias = models.CharField(
+        max_length=20, choices=EDITORIA_CHOICES, default='geral',
+        verbose_name="Assunto das notícias",
+    )
+    noticias_por_intervalo = models.PositiveSmallIntegerField(
+        default=2,
+        verbose_name="Cards de notícia por intervalo",
+        help_text="Quantas notícias (UOL/g1) aparecem em tela cheia depois dos veículos. 0 desliga os cards.",
+    )
+    weatherapi_key = models.CharField(
+        max_length=64, blank=True, default='',
+        verbose_name="Chave da WeatherAPI",
+        help_text="weatherapi.com. Se vazio, usa a variável de ambiente WEATHERAPI_KEY.",
+    )
+    noticias_salvas = models.JSONField(default=list, blank=True, editable=False)
+    noticias_atualizadas_em = models.DateTimeField(null=True, blank=True, editable=False)
     vitrine_ativa = models.BooleanField(
         default=True,
         verbose_name="Mostrar anúncios dos veículos entre os vídeos",
@@ -51,6 +83,52 @@ class TVVideo(models.Model):
     vitrine_segundos = models.PositiveSmallIntegerField(
         default=12,
         verbose_name="Segundos de cada anúncio",
+    )
+    noticias_segundos = models.PositiveSmallIntegerField(
+        default=12,
+        verbose_name="Segundos de cada card de notícia",
+    )
+    noticias_horarios = models.CharField(
+        max_length=60, default='6', blank=True,
+        verbose_name="Horários de busca das notícias",
+        help_text="Horas do dia separadas por vírgula, no horário de Brasília. Ex.: 6, 12, 17. Vazio = não busca sozinho.",
+    )
+    noticias_cards_ativo = models.BooleanField(default=True, verbose_name="Mostrar cards de notícia em tela cheia")
+    barra_ativa = models.BooleanField(default=True, verbose_name="Mostrar a barra de baixo (hora, clima, notícias)")
+    barra_noticias_ativa = models.BooleanField(default=True, verbose_name="Mostrar as manchetes rolando na barra")
+    qr_ativo = models.BooleanField(default=True, verbose_name="Mostrar QR code nos anúncios e notícias")
+    clima_ativo = models.BooleanField(default=True, verbose_name="Mostrar o clima na barra")
+    clima_cidade = models.CharField(
+        max_length=80, default='São José dos Pinhais', blank=True,
+        verbose_name="Cidade do clima",
+        help_text="Nome da cidade como no mapa. Ex.: São José dos Pinhais, Curitiba.",
+    )
+    clima_minutos = models.PositiveSmallIntegerField(
+        default=60,
+        verbose_name="Atualizar o clima a cada (minutos)",
+        help_text="Mínimo 15. Cada atualização é 1 chamada à WeatherAPI.",
+    )
+    DIA_SEMANA_CHOICES = (
+        (0, 'Segunda'), (1, 'Terça'), (2, 'Quarta'), (3, 'Quinta'),
+        (4, 'Sexta'), (5, 'Sábado'), (6, 'Domingo'),
+    )
+    vitrine_dia_semana = models.PositiveSmallIntegerField(
+        choices=DIA_SEMANA_CHOICES, default=0,
+        verbose_name="Dia da atualização automática dos anúncios",
+    )
+    vitrine_hora = models.PositiveSmallIntegerField(
+        default=4,
+        verbose_name="Hora da atualização automática dos anúncios",
+        help_text="0 a 23, no horário de Brasília.",
+    )
+    vitrine_auto = models.BooleanField(
+        default=True,
+        verbose_name="Atualizar os anúncios sozinho toda semana",
+    )
+    tela_margem = models.DecimalField(
+        max_digits=3, decimal_places=1, default=0,
+        verbose_name="Margem da tela (%)",
+        help_text="Para TVs que cortam as bordas (overscan). 0 a 10. O ?margem= na URL ainda vale para testar.",
     )
     last_updated = models.DateTimeField(
         auto_now=True,
@@ -75,6 +153,15 @@ class TVVideo(models.Model):
     def get_video(cls):
         # Retorna a única instância existente ou cria uma se não houver
         return cls.objects.first()
+
+    def horas_noticias(self):
+        """Horas (0-23) em que as notícias são buscadas, a partir do texto da configuração."""
+        horas = set()
+        for parte in (self.noticias_horarios or '').replace(';', ',').split(','):
+            parte = parte.strip().lower().replace('h', '').split(':')[0]
+            if parte.isdigit() and 0 <= int(parte) <= 23:
+                horas.add(int(parte))
+        return sorted(horas)
 
     def __str__(self):
         return self.titulo

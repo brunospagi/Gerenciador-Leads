@@ -11,7 +11,7 @@ import json
 
 from .models import TVVideo
 from .services import get_tv_programacao_ativa_lista
-from .tv_externos import montar_ticker, obter_clima
+from .tv_externos import cards_de_noticias, montar_ticker, obter_clima
 from .vitrine import slides_da_vitrine
 
 VIDEO_PADRAO = 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&loop=1&playlist=dQw4w9WgXcQ'
@@ -55,16 +55,28 @@ def montar_estado():
         else config.manual_news_ticker
     )
 
+    ticker = montar_ticker(ticker_manual, config) if config.barra_ativa and config.barra_noticias_ativa else []
+    noticias = cards_de_noticias(config) if config.noticias_cards_ativo else []
+    slides = slides_da_vitrine() if config.vitrine_ativa else []
+    if not config.qr_ativo:
+        slides = [{**s, 'qr': ''} for s in slides]
+        noticias = [{**n, 'qr': ''} for n in noticias]
+
     estado = {
         'config': {
             'vitrine_ativa': config.vitrine_ativa,
             'vitrine_por_intervalo': max(1, config.vitrine_por_intervalo or 1),
             'vitrine_segundos': max(5, config.vitrine_segundos or 12),
+            'noticias_por_intervalo': (config.noticias_por_intervalo or 0) if config.noticias_cards_ativo else 0,
+            'noticias_segundos': max(5, config.noticias_segundos or 12),
+            'margem': float(min(max(config.tela_margem or 0, 0), 10)),
+            'barra': config.barra_ativa,
         },
         'videos': videos,
-        'slides': slides_da_vitrine() if config.vitrine_ativa else [],
-        'ticker': montar_ticker(ticker_manual, config.newsdata_api_key),
-        'clima': obter_clima(),
+        'slides': slides,
+        'ticker': ticker,
+        'noticias': noticias,
+        'clima': obter_clima(config) if config.barra_ativa else {},
     }
     bruto = json.dumps(estado, sort_keys=True, ensure_ascii=False)
     estado['versao'] = hashlib.sha1(bruto.encode('utf-8')).hexdigest()[:16]
