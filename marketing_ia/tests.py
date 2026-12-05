@@ -25,6 +25,24 @@ from configuracoes.models import WebhookIntegracao
 
 from .models import LayoutOverlay, LoteGeracao, PostCombinado, PostPromocional, PreviewPost, VeiculoAnuncio
 
+
+# As views de lote/sincronização/envio disparam threads em background. Num
+# TestCase essas threads abrem outra conexão com o banco de teste e disputam
+# com a transação do teste (SQLite: "database table is locked"; Postgres: não
+# enxergam os dados ainda não commitados). Nenhum teste depende da thread de
+# verdade (os que testam a execução chamam a função de background direto),
+# então o disparo é substituído por um mock no módulo inteiro.
+_patch_background = patch('marketing_ia.views._rodar_em_background')
+
+
+def setUpModule():
+    _patch_background.start()
+
+
+def tearDownModule():
+    _patch_background.stop()
+
+
 User = get_user_model()
 
 
