@@ -149,6 +149,10 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
                 {% endif %}
 
                 <div id="liveCameraSection">
+                <div class="fv-imm-head">
+                    <div class="fv-imm-title">Verificação facial</div>
+                    <div class="fv-imm-sub">Posicione o rosto dentro do oval</div>
+                </div>
                 <div class="position-relative overflow-hidden camera-frame">
                     <video id="videoElement" autoplay playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>
                     <div id="faceGuide" class="position-absolute top-50 start-50 translate-middle face-guide"></div>
@@ -170,6 +174,7 @@ const TOLERANCIA_ATRASO_MIN = Number('{{ config.tolerancia_atraso_minutos|defaul
 
                 <p class="fv-help">Mantenha o rosto dentro do oval. A foto é tirada sozinha em 5 segundos.</p>
                 <button type="button" class="btn btn-link fv-link" onclick="voltarParaInicio()">Cancelar</button>
+                <div class="fv-imm-foot"><i class="fas fa-lock"></i> Spagi · verificação segura</div>
                 <div class="ft-screen-brand">Spagi<span>ID</span></div>
             </div>
             </div>
@@ -899,6 +904,18 @@ async function validarIdentidadeInicial(autoMode = false) {
     }
 }
 
+// Orientação guiada de enquadramento (padrão "aproxime / afaste / centralize")
+function orientacaoEnquadramento(box) {
+    if (!box || !video.videoWidth) return { ok: false, texto: 'Enquadre seu rosto no oval' };
+    const area = (box.width * box.height) / (video.videoWidth * video.videoHeight);
+    const cx = (box.x + box.width / 2) / video.videoWidth;
+    const cy = (box.y + box.height / 2) / video.videoHeight;
+    if (area < 0.12) return { ok: false, texto: 'Aproxime o rosto' };
+    if (area > 0.45) return { ok: false, texto: 'Afaste um pouco' };
+    if (Math.abs(cx - 0.5) >= 0.16 || Math.abs(cy - 0.5) >= 0.20) return { ok: false, texto: 'Centralize o rosto no oval' };
+    return { ok: true, texto: 'Perfeito, fique assim' };
+}
+
 function iniciarMonitorPresenca() {
     if (rafId) cancelAnimationFrame(rafId);
     const loop = async () => {
@@ -908,14 +925,16 @@ function iniciarMonitorPresenca() {
         }
         try {
             const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks();
-            if (detection) {
+            if (autoValidationInFlight) {
+                // a captura cuida do anel e das dicas; evita piscar
+            } else if (detection) {
                 setStep(1, 'ok');
                 const box = detection.detection.box;
                 const faceArea = (box.width * box.height) / (video.videoWidth * video.videoHeight);
                 const cx = (box.x + box.width / 2) / video.videoWidth;
                 const cy = (box.y + box.height / 2) / video.videoHeight;
-                const centralizado = Math.abs(cx - 0.5) < 0.16 && Math.abs(cy - 0.5) < 0.20;
-                if (faceArea > 0.12 && centralizado) {
+                const guia = orientacaoEnquadramento(box);
+                if (guia.ok) {
                     setChip('chipPresenca', 'ok', 'Presença: usuário presente');
                     atualizarHint('Rosto detectado. Pode seguir.', 'ok');
                     setStep(2, 'ok');
@@ -928,14 +947,14 @@ function iniciarMonitorPresenca() {
                 } else {
                     atualizarTimerCaptura(null);
                     setChip('chipPresenca', 'warn', 'Presença: ajuste enquadramento');
-                    atualizarHint('Aproxime e centralize o rosto na moldura.', 'warn');
+                    atualizarHint(guia.texto, 'warn');
                     setStep(2, 'active');
                     setProgress(28);
                 }
             } else {
                 atualizarTimerCaptura(null);
                 setChip('chipPresenca', 'err', 'Presença: sem rosto detectado');
-                atualizarHint('Enquadre seu rosto na moldura', 'warn');
+                atualizarHint('Enquadre seu rosto no oval', 'warn');
                 setStep(1, 'active');
                 setStep(2, 'idle');
                 setProgress(12);
@@ -1094,13 +1113,15 @@ async function aguardarRostoValidoECapturar() {
         const faceArea = (box.width * box.height) / (video.videoWidth * video.videoHeight);
         const cx = (box.x + box.width / 2) / video.videoWidth;
         const cy = (box.y + box.height / 2) / video.videoHeight;
-        const centralizado = Math.abs(cx - 0.5) < 0.16 && Math.abs(cy - 0.5) < 0.20;
-        if (faceArea > 0.12 && centralizado) {
+        const guia = orientacaoEnquadramento(box);
+        if (guia.ok) {
             if (!inicioEstavel) inicioEstavel = Date.now();
             const decorrido = Date.now() - inicioEstavel;
             const restante = Math.max(0, Math.ceil((estabilidadeMs - decorrido) / 1000));
             atualizarTimerCaptura(restante);
-            atualizarHint(`Rosto localizado. Capturando em ${restante}s...`, 'ok');
+            // o anel enche enquanto a pessoa fica parada
+            setProgress(40 + Math.round(45 * Math.min(1, decorrido / estabilidadeMs)));
+            atualizarHint(restante > 0 ? `Fique parado... ${restante}` : 'Capturando...', 'ok');
             if (decorrido < estabilidadeMs) {
                 await esperar(90);
                 continue;
@@ -1114,7 +1135,8 @@ async function aguardarRostoValidoECapturar() {
         }
         inicioEstavel = null;
         atualizarTimerCaptura(null);
-        atualizarHint('Aproxime e centralize o rosto no oval', 'warn');
+        setProgress(28);
+        atualizarHint(guia.texto, 'warn');
         await esperar(90);
     }
     return null;
@@ -1263,6 +1285,30 @@ resetSteps();
 document.addEventListener('DOMContentLoaded', function () {
     setTimeout(validarGeolocalizacao, 250);
 });
+
+// Modo imersivo: câmera e processamento ocupam a tela inteira enquanto estão abertos
+(function () {
+    const ids = ['detecaoSection', 'processamentoSection'];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    const sincronizar = () => {
+        let aberto = false;
+        els.forEach((el) => {
+            const visivel = el.style.display !== '' && el.style.display !== 'none';
+            el.classList.toggle('fv-aberto', visivel);
+            aberto = aberto || visivel;
+        });
+        document.body.classList.toggle('fv-imersivo', aberto);
+    };
+    const obs = new MutationObserver(sincronizar);
+    els.forEach((el) => obs.observe(el, { attributes: true, attributeFilter: ['style'] }));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('fv-imersivo')
+            && document.getElementById('detecaoSection').style.display !== 'none') {
+            voltarParaInicio();
+        }
+    });
+    sincronizar();
+})();
 </script>
 
 <style>
@@ -1792,6 +1838,36 @@ document.addEventListener('DOMContentLoaded', function () {
 #manualFallbackBox { text-align: left; }
 /* O anel agora e um caminho que comeca no topo: sem girar o SVG (girar deixava o oval deitado) */
 .ponto-relogio-wrap .face-guide-ring { transform: translate(-50%, -50%) !important; }
+/* ===== Modo imersivo da captura (tela cheia, fundo claro, oval em destaque) ===== */
+.fv-imm-head, .fv-imm-foot { display: none; }
+body.fv-imersivo { overflow: hidden; }
+body.fv-imersivo .fv-aberto {
+    position: fixed; inset: 0; z-index: 2000; background: #fff; overflow-y: auto;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px 16px; animation: fvFadeIn .25s ease both;
+}
+body.fv-imersivo #detecaoSection .ft-sequence-box, body.fv-imersivo #detecaoSection > p.text-muted.small { display: none !important; }
+body.fv-imersivo #liveCameraSection { width: 100%; max-width: 440px; text-align: center; }
+body.fv-imersivo .fv-imm-head { display: block; margin-bottom: 6px; }
+.fv-imm-title { font-size: 1.15rem; font-weight: 650; color: #18181b; }
+.fv-imm-sub { font-size: 0.88rem; color: #71717a; }
+body.fv-imersivo .camera-frame { max-width: min(92vw, 400px) !important; max-height: 62vh; background: #fff !important; box-shadow: none !important; border-radius: 0 !important; margin-bottom: 6px !important; }
+body.fv-imersivo .face-guide { box-shadow: 0 0 0 2000px #fff !important; }
+body.fv-imersivo .face-guide-ring-track { stroke: #e4e4e7 !important; stroke-width: 6 !important; }
+body.fv-imersivo .face-guide-ring-fill { stroke: var(--brand, #9f1c24) !important; stroke-width: 6 !important; transition: stroke-dashoffset .25s linear, stroke .3s; }
+body.fv-imersivo .face-guide-ring-fill.is-complete { stroke: #16a34a !important; }
+body.fv-imersivo #uxHint { bottom: auto !important; top: 14px !important; background: transparent !important; backdrop-filter: none; color: #18181b !important; font-size: 1.05rem; font-weight: 650 !important; padding: 4px 10px !important; transition: color .2s; }
+body.fv-imersivo #uxHint.bg-success { background: transparent !important; color: #15803d !important; }
+body.fv-imersivo #uxHint.bg-warning { background: transparent !important; color: #18181b !important; }
+body.fv-imersivo #uxHint.bg-danger { background: transparent !important; color: #dc2626 !important; }
+body.fv-imersivo .fv-close { position: fixed; top: 16px; left: 16px; background: #f4f4f5; }
+body.fv-imersivo .fv-close:hover { background: #e4e4e7; }
+body.fv-imersivo .card .fv-close i, body.fv-imersivo .fv-close i { color: #18181b !important; }
+body.fv-imersivo #captureTimerBadge { display: none !important; }
+body.fv-imersivo .fv-imm-foot { display: block; margin-top: 18px; font-size: 0.75rem; color: #a1a1aa; }
+body.fv-imersivo .fv-imm-foot i { color: #a1a1aa !important; margin-right: 4px; }
+@keyframes fvFadeIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.fv-imersivo .fv-aberto { animation: none; } }
 </style>
 {% endblock %}
 
