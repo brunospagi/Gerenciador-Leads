@@ -273,6 +273,26 @@ def extrair_detalhes_anuncio(driver, url, foto_url=None, espera=8):
         descricao = ''
 
     fotos_urls = [foto_url] if foto_url else []
+    # Galeria do anúncio (carrossel da página do veículo), usada pela TV da
+    # loja para mostrar mais de uma foto. A foto do card continua sendo a
+    # principal. Por causa do problema descrito acima (slide do veículo
+    # anterior), só aceita fotos cujo caminho traz o ID deste anúncio
+    # (".../veiculos/<id>/...").
+    marcador_id = f'/veiculos/{external_id}/' if external_id else None
+    try:
+        for el in driver.find_elements(By.CSS_SELECTOR, 'img.carousel__slide'):
+            src = (el.get_attribute('src') or el.get_attribute('data-src') or '').strip()
+            if not marcador_id or marcador_id not in src:
+                continue
+            # O card e o carrossel podem servir a mesma foto em tamanhos
+            # diferentes (pastas diferentes, mesmo nome de arquivo).
+            nomes = {u.rsplit('/', 1)[-1] for u in fotos_urls}
+            if src.startswith('http') and src.rsplit('/', 1)[-1] not in nomes:
+                fotos_urls.append(src)
+            if len(fotos_urls) >= 12:
+                break
+    except WebDriverException:
+        pass
 
     features_texto = f"{marca_modelo} {titulo}"
     ipva_pago, aceita_troca = _derivar_flags_condicoes(condicoes)

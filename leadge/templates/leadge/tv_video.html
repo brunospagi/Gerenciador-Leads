@@ -1,629 +1,432 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ video_ativo.titulo|default:video_config.titulo }}</title>
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
-    <meta name="theme-color" content="#0d6efd">
-    <link rel="manifest" href="{% static 'manifest.tv.json' %}?v={{ tv_sw_version }}">
+    <title>Spagi TV</title>
+    <meta name="theme-color" content="#18181b">
+    <link rel="manifest" href="{% static 'manifest.tv.json' %}">
     <link rel="apple-touch-icon" href="{% static 'images/logo-spagi.png' %}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background-color: #000;
-            height: 100%;
-            width: 100%;
+        /* Tudo em rem: 1rem = 16px numa TV Full HD e escala junto em HD/4K. */
+        html { font-size: calc(100vw / 120); }
+        :root {
+            --brand: #9f1c24;
+            --brand-soft: #e7b8bb;
+            --ink: #18181b;
+            --ink-2: #27272a;
+            --line: #3f3f46;
+            --muted: #a1a1aa;
+            --barra: 6.5rem;
         }
-        #video-container {
-            width: 100%;
-            height: calc(100% - 80px); /* Ajuste para o rodapé */
-            position: relative;
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0; height: 100%; width: 100%; overflow: hidden;
+            background: #000; color: #fafafa; cursor: none;
+            font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
-        .responsive-video {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            border: none;
-            /* Garante que o vídeo MP4 cubra a área */
-            object-fit: cover; 
+
+        /* ---------- palco ---------- */
+        #palco { position: absolute; inset: 0 0 var(--barra) 0; overflow: hidden; background: #000; }
+        .camada { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+        .camada.visivel { opacity: 1; }
+        .camada video, .camada iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
+        .aviso { display: flex; align-items: center; justify-content: center; text-align: center; padding: 3rem; font-size: 2rem; color: var(--muted); background: var(--ink); }
+
+        /* ---------- anúncio do veículo ---------- */
+        .anuncio { display: grid; grid-template-columns: 1.62fr 1fr; background: var(--ink); }
+        .anuncio .foto { position: relative; overflow: hidden; background: #0c0c0e; }
+        .anuncio .foto img.grande {
+            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+            opacity: 0; transition: opacity .8s ease; transform: scale(1.02);
         }
-        .playlist-status {
-            color: white;
-            font-family: sans-serif;
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 24px;
-            background: #000;
-            z-index: 10;
+        .anuncio .foto img.grande.ativa { opacity: 1; animation: zoom var(--dur-foto, 6s) linear forwards; }
+        @keyframes zoom { from { transform: scale(1.02); } to { transform: scale(1.08); } }
+        .anuncio .miniaturas { position: absolute; left: 2.5rem; bottom: 2.5rem; display: flex; gap: .9rem; }
+        .anuncio .miniaturas img {
+            width: 10.5rem; height: 6.5rem; object-fit: cover; border-radius: .6rem;
+            border: .19rem solid rgba(255,255,255,.18); transition: border-color .4s;
         }
-        .error-message {
-            color: white;
-            text-align: center;
-            padding-top: 50vh;
-            transform: translateY(-50%);
-            font-family: sans-serif;
+        .anuncio .miniaturas img.ativa { border-color: #fff; }
+        .anuncio .painel { padding: 3.25rem 3.5rem 2.75rem; display: flex; flex-direction: column; border-left: 1px solid var(--line); min-width: 0; }
+        .anuncio .topo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+        .anuncio .selo { font-size: 1.25rem; font-weight: 600; letter-spacing: .19rem; color: var(--brand-soft); text-transform: uppercase; }
+        .anuncio .topo img { height: 3.4rem; }
+        .anuncio h1 {
+            font-size: 4.75rem; line-height: 1.02; font-weight: 800; letter-spacing: -.1rem; margin: 2.1rem 0 .4rem;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
-        .on-air-badge {
-            position: fixed;
-            top: 12px;
-            left: 12px;
-            background: rgba(220, 53, 69, 0.92);
-            color: #fff;
-            font-weight: 700;
-            border-radius: 999px;
-            padding: 8px 14px;
-            z-index: 1200;
-            font-family: sans-serif;
-            letter-spacing: 0.2px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        .anuncio .versao { font-size: 1.9rem; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .anuncio .specs { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
+        .anuncio .specs span { font-size: 1.6rem; font-weight: 600; padding: .6rem 1.1rem; border-radius: .75rem; background: var(--ink-2); border: 1px solid var(--line); }
+        .anuncio .chamada { font-size: 2.35rem; line-height: 1.25; font-weight: 600; margin-top: 1.9rem; }
+        .anuncio ul { list-style: none; padding: 0; margin: 1.3rem 0 0; font-size: 1.7rem; color: #d4d4d8; line-height: 1.6; }
+        .anuncio li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .anuncio li::before { content: ""; display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--brand); margin: 0 1rem .25rem 0; }
+        .anuncio .rodape { margin-top: auto; padding-top: 1.5rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; }
+        .anuncio .preco small { display: block; font-size: 1.35rem; color: var(--muted); font-weight: 500; letter-spacing: .06rem; text-transform: uppercase; }
+        .anuncio .preco b { font-size: 5rem; font-weight: 800; letter-spacing: -.12rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .anuncio .qr { text-align: center; font-size: 1.1rem; color: var(--muted); }
+        .anuncio .qr svg { width: 9.4rem; height: 9.4rem; display: block; margin-bottom: .5rem; border-radius: .75rem; }
+        .anuncio .progresso { position: absolute; left: 0; right: 0; bottom: 0; height: .375rem; background: rgba(255,255,255,.08); }
+        .anuncio .progresso i { display: block; height: 100%; width: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); }
+        .anuncio.visivel .progresso i { animation: progresso var(--dur-slide, 12s) linear forwards; }
+        @keyframes progresso { to { transform: scaleX(1); } }
+
+        /* ---------- barra inferior ---------- */
+        #barra {
+            position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra);
+            display: flex; align-items: center; background: var(--ink); border-top: 1px solid var(--line);
         }
-        
-        /* --- RODAPÉ --- */
-        #footer-tv {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 80px;
-            background-color: rgba(0, 0, 0, 0.8); /* Fundo mais escuro */
-            color: white;
-            /* Alterado para usar grid ou flexbox com espaçamento */
-            display: grid; 
-            grid-template-columns: 1fr 1fr 1fr; /* Três colunas: Esquerda, Centro, Direita */
-            align-items: center;
-            padding: 0 20px;
-            font-family: sans-serif;
-            z-index: 1000;
-            box-shadow: 0 -4px 10px rgba(0,0,0,0.5);
+        #barra > div { height: 100%; display: flex; align-items: center; }
+        .b-hora { flex-direction: column; justify-content: center; align-items: flex-start !important; padding: 0 2.5rem; border-right: 1px solid var(--line); min-width: 20rem; }
+        .b-hora b { font-size: 3.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+        .b-hora span { font-size: 1.3rem; color: var(--muted); margin-top: .4rem; white-space: nowrap; }
+        .b-clima { padding: 0 2.25rem; gap: 1rem; border-right: 1px solid var(--line); }
+        .b-clima svg { width: 2.75rem; height: 2.75rem; }
+        .b-clima b { font-size: 2.4rem; font-weight: 700; }
+        .b-clima span { font-size: 1.25rem; color: var(--muted); line-height: 1.3; }
+        .b-clima[hidden] { display: none !important; }
+        .b-ticker {
+            flex: 1; min-width: 0; overflow: hidden; position: relative;
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+                    mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
         }
-        .info-box {
-            display: flex;
-            align-items: center;
-            font-size: 1.2rem;
-        }
-        .info-box.time-weather-group {
-            display: flex;
-            flex-direction: column; 
-            align-items: flex-start;
-            min-width: 350px;
-        }
-        .clima {
-            color: #0dcaf0;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-        }
-        #date-time-line {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: white;
-            margin-bottom: 5px;
-            white-space: nowrap;
-        }
-        #hora-atual {
-            margin-left: 10px;
-            font-weight: normal;
-        }
-        
-        /* --- CRÉDITOS CENTRALIZADOS --- */
-        #credits {
-            text-align: center;
-            font-size: 0.9rem;
-            color: #ccc;
-        }
-        #credits strong {
-            color: #fff;
-        }
-        
-        /* --- NOTÍCIAS (Terceira Coluna) --- */
-        .noticias {
-            /* Alinhado à direita do grid */
-            justify-self: end;
-            overflow: hidden;
-            position: relative;
-            height: 1.2rem;
-            width: 100%; /* Ocupa todo o espaço da terceira coluna */
-            text-align: right;
-        }
-        .noticias-scroller {
-            position: absolute;
-            white-space: nowrap;
-            /* A animação será aplicada aqui */
-        }
+        .b-ticker .trilho { display: inline-flex; white-space: nowrap; font-size: 2rem; font-weight: 500; will-change: transform; }
+        .b-ticker .trilho span { padding-right: 1.6rem; }
+        .b-ticker .trilho em { font-style: normal; color: var(--brand-soft); padding-right: 1.6rem; }
+        @keyframes rolar { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        .b-logo { padding: 0 2.5rem; border-left: 1px solid var(--line); }
+        .b-logo img { height: 2.9rem; }
     </style>
 </head>
 <body>
+    <div id="palco"></div>
 
-    {% if item_ativo %}
-    <div class="on-air-badge">
-        NO AR: {{ item_ativo.titulo }}
+    <div id="barra">
+        <div class="b-hora"><b id="hora">--:--</b><span id="data"></span></div>
+        <div class="b-clima" id="clima" hidden></div>
+        <div class="b-ticker"><div class="trilho" id="trilho"></div></div>
+        <div class="b-logo"><img src="{% static 'images/logo-spagi-motors.webp' %}" alt="Spagi Motors"></div>
     </div>
-    {% endif %}
 
-    <div id="video-container">
-        {% if playlist_mode %}
-            <div id="playlist-player"></div>
-        {% elif video_ativo.video_mp4 and video_ativo.video_mp4.url %}
-            <video class="responsive-video" autoplay muted loop playsinline>
-                <source src="{{ video_ativo.video_mp4.url }}" type="video/mp4">
-                Seu navegador não suporta a tag de vídeo.
-            </video>
-        
-        {% elif video_ativo.video_url %}
-            <iframe 
-                class="responsive-video"
-                src="{{ video_ativo.video_url }}"
-                allow="autoplay; fullscreen"
-                autoplay
-                loop
-                muted
-                frameborder="0"
-                allowfullscreen>
-            </iframe>
-        
-        {% else %}
-            <div class="error-message">
-                <h1>⚠️ Erro de Configuração</h1>
-                <p>Nenhuma URL de YouTube ou vídeo MP4 foi configurado. Por favor, peça ao Administrador para configurar no Painel Admin.</p>
-                <p>A página irá recarregar automaticamente para tentar novamente.</p>
-            </div>
-        {% endif %}
-        </div>
-    {{ playlist_items|json_script:"tv-playlist-data" }}
+    {{ estado|json_script:"tv-estado" }}
 
-    <div id="footer-tv">
-        <div class="info-box time-weather-group">
-            <div id="date-time-line">
-                <span id="dia-data"></span>
-                <span id="hora-atual"></span>
-            </div>
-            <div class="clima">
-                <i class="bi bi-cloud-sun-fill me-2" id="clima-icon"></i>
-                <span id="clima-info">Carregando clima...</span>
-            </div>
-        </div>
-        
-        <div id="credits">
-            Powered by <strong>Spagi Sistemas</strong>
-        </div>
-        
-        <div class="noticias">
-            <div class="noticias-scroller" id="noticias-scroller">
-                <i class="bi bi-newspaper me-2"></i>
-                <span id="news-text">Carregando notícias...</span>
-            </div>
-        </div>
-    </div>
-    
     <script>
-        // --- VARIÁVEIS DO DJANGO ---
-        const API_KEY_GOOGLE = "{{ GOOGLE_MAPS_API_KEY }}"; 
-        const API_KEY_NEWS = "{{ NEWS_API_KEY }}";
-        const MANUAL_NEWS = "{{ MANUAL_NEWS|escapejs }}";
-        const PLAYLIST_DATA_ELEMENT = document.getElementById('tv-playlist-data');
-        const TV_PLAYLIST = PLAYLIST_DATA_ELEMENT ? JSON.parse(PLAYLIST_DATA_ELEMENT.textContent) : [];
-        const IFRAME_PLAY_SECONDS = 60;
-        const PLAYLIST_INDEX_KEY = 'spagi-tv-playlist-index';
+    (function () {
+        'use strict';
 
-        // Coordenadas padrão (São José dos Pinhais)
-        const CIDADE = "São José dos Pinhais";
-        const LATITUDE = -25.5358; 
-        const LONGITUDE = -49.2046; 
-        
-        // Elementos HTML
-        const DIA_DATA_ELEMENT = document.getElementById('dia-data');
-        const HORA_ELEMENT = document.getElementById('hora-atual');
-        const CLIMA_ELEMENT = document.getElementById('clima-info');
-        const CLIMA_ICON_ELEMENT = document.getElementById('clima-icon');
-        const NEWS_TEXT_ELEMENT = document.getElementById('news-text');
-        const NEWS_SCROLLER = document.getElementById('noticias-scroller');
+        var URL_ESTADO = "{% url 'tv_estado' %}";
+        var LOGO = "{% static 'images/logo-spagi-motors.webp' %}";
+        var CHECAGEM_MS = 15 * 60 * 1000;   // pergunta "mudou?" a cada 15 min (304 se não mudou)
+        var IFRAME_SEGUNDOS = 60;           // YouTube não avisa quando termina
+        var palco = document.getElementById('palco');
 
-        function initializePlaylist() {
-            const player = document.getElementById('playlist-player');
-            if (!player || TV_PLAYLIST.length === 0) {
+        var estado = JSON.parse(document.getElementById('tv-estado').textContent);
+        var estadoPendente = null;
+        var posVideo = 0, posSlide = 0, slidesNoIntervalo = 0;
+        var timer = null, token = 0;
+        var abertoEm = Date.now();
+
+        function el(tag, classe, texto) {
+            var e = document.createElement(tag);
+            if (classe) e.className = classe;
+            if (texto != null) e.textContent = texto;
+            return e;
+        }
+
+        /* ---------------- sequência: vídeo, N anúncios, vídeo, ... ---------------- */
+
+        function slidesAtivos() {
+            return (estado.config.vitrine_ativa && estado.slides) ? estado.slides : [];
+        }
+
+        function proximo() {
+            clearTimeout(timer);
+            token += 1;
+
+            // Mudanças do servidor só entram entre um item e outro, sem cortar nada.
+            if (estadoPendente) {
+                estado = estadoPendente;
+                estadoPendente = null;
+                guardarMidias();
+            }
+
+            var videos = estado.videos || [];
+            var slides = slidesAtivos();
+            var porIntervalo = estado.config.vitrine_por_intervalo || 3;
+
+            var mostrarSlide = slides.length && (videos.length === 0 || slidesNoIntervalo > 0);
+            if (mostrarSlide) {
+                var slide = slides[posSlide % slides.length];
+                posSlide = (posSlide + 1) % slides.length;
+                slidesNoIntervalo = slidesNoIntervalo > 0 ? slidesNoIntervalo - 1 : 0;
+                mostrarAnuncio(slide, slides[posSlide % slides.length]);
                 return;
             }
-            console.log(`TV playlist: ${TV_PLAYLIST.length} item(ns) carregado(s).`, TV_PLAYLIST);
-
-            let currentIndex = Number(sessionStorage.getItem(PLAYLIST_INDEX_KEY) || 0);
-            if (!Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= TV_PLAYLIST.length) {
-                currentIndex = 0;
-            }
-            let iframeTimer = null;
-            let videoTimer = null;
-            let playbackToken = 0;
-
-            function playNext() {
-                currentIndex = (currentIndex + 1) % TV_PLAYLIST.length;
-                sessionStorage.setItem(PLAYLIST_INDEX_KEY, String(currentIndex));
-                playCurrent();
-            }
-
-            function showStatus(message) {
-                const status = document.createElement('div');
-                status.className = 'playlist-status';
-                status.textContent = message;
-                player.replaceChildren(status);
-            }
-
-            function playCurrent() {
-                const item = TV_PLAYLIST[currentIndex];
-                if (!item || !item.url) {
-                    playNext();
-                    return;
-                }
-                sessionStorage.setItem(PLAYLIST_INDEX_KEY, String(currentIndex));
-                console.log(`TV playlist: reproduzindo ${currentIndex + 1}/${TV_PLAYLIST.length}`, item.titulo || item.url);
-
-                if (iframeTimer) {
-                    clearTimeout(iframeTimer);
-                    iframeTimer = null;
-                }
-                if (videoTimer) {
-                    clearTimeout(videoTimer);
-                    videoTimer = null;
-                }
-                playbackToken += 1;
-                const currentToken = playbackToken;
-
-                if (item.tipo === 'iframe') {
-                    const separator = item.url.includes('?') ? '&' : '?';
-                    const iframe = document.createElement('iframe');
-                    iframe.className = 'responsive-video';
-                    iframe.src = `${item.url}${separator}autoplay=1&mute=1`;
-                    iframe.allow = 'autoplay; fullscreen';
-                    iframe.frameBorder = '0';
-                    iframe.allowFullscreen = true;
-                    player.replaceChildren(iframe);
-                    iframeTimer = setTimeout(() => {
-                        if (currentToken === playbackToken) playNext();
-                    }, IFRAME_PLAY_SECONDS * 1000);
-                    return;
-                }
-
-                const video = document.createElement('video');
-                video.className = 'responsive-video';
-                video.autoplay = true;
-                video.muted = true;
-                video.defaultMuted = true;
-                video.playsInline = true;
-                video.preload = 'auto';
-                video.setAttribute('muted', '');
-                video.setAttribute('playsinline', '');
-                video.setAttribute('webkit-playsinline', '');
-                video.src = item.url;
-                video.addEventListener('loadedmetadata', () => {
-                    if (videoTimer) {
-                        clearTimeout(videoTimer);
-                        videoTimer = null;
-                    }
-                    const durationSeconds = Number.isFinite(video.duration) && video.duration > 0
-                        ? video.duration
-                        : IFRAME_PLAY_SECONDS;
-                    videoTimer = setTimeout(() => {
-                        if (currentToken === playbackToken) playNext();
-                    }, Math.ceil(durationSeconds + 1) * 1000);
-                }, { once: true });
-                video.addEventListener('ended', () => {
-                    if (currentToken === playbackToken) playNext();
-                }, { once: true });
-                video.addEventListener('error', () => {
-                    if (currentToken === playbackToken) playNext();
-                }, { once: true });
-                player.replaceChildren(video);
-                video.load();
-                videoTimer = setTimeout(() => {
-                    if (currentToken === playbackToken) playNext();
-                }, IFRAME_PLAY_SECONDS * 1000);
-                const playPromise = video.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                    playPromise.catch((error) => {
-                        console.error('Falha ao reproduzir video da playlist da TV:', error);
-                        showStatus('Nao foi possivel iniciar este video. Tentando o proximo item...');
-                        setTimeout(() => {
-                            if (currentToken === playbackToken) playNext();
-                        }, 3000);
-                    });
-                }
-            }
-
-            playCurrent();
-        }
-        // --- LÓGICA DA HORA E DATA ---
-        function updateTime() {
-            const now = new Date();
-            
-            // Opções para Hora
-            const timeOptions = { 
-                hour: '2-digit', 
-                minute: '2-digit', 
-                second: '2-digit',
-                hour12: false
-            };
-            // Opções para Data (Dia da semana, dia, mês)
-            const dateOptions = {
-                weekday: 'long', 
-                day: 'numeric', 
-                month: 'long'
-            };
-
-            const formattedTime = now.toLocaleTimeString('pt-BR', timeOptions);
-            
-            // Formata e Capitaliza a primeira letra do dia da semana e do mês
-            const formattedDateRaw = now.toLocaleDateString('pt-BR', dateOptions);
-            const formattedDate = formattedDateRaw.charAt(0).toUpperCase() + formattedDateRaw.slice(1);
-            
-            DIA_DATA_ELEMENT.textContent = formattedDate + ",";
-            HORA_ELEMENT.textContent = formattedTime;
-        }
-        setInterval(updateTime, 1000); // Atualiza a cada segundo
-        updateTime(); // Chama imediatamente para evitar atraso inicial
-
-
-        // --- LÓGICA DO CLIMA (GOOGLE WEATHER) ---
-        function getWeatherTranslation(conditionCode) {
-            const translations = {
-                'CLEAR': 'Céu Limpo',
-                'MOSTLY_CLEAR': 'Quase Limpo',
-                'PARTLY_CLOUDY': 'Parcialmente Nublado',
-                'MOSTLY_CLOUDY': 'Predominantemente Nublado',
-                'CLOUDY': 'Nublado',
-                'OVERCAST': 'Encoberto',
-                'RAIN': 'Chuva',
-                'SNOW': 'Neve',
-                'THUNDERSTORM': 'Tempestade',
-                'FOG': 'Nevoeiro',
-                'WINDY': 'Ventania',
-                'HAZE': 'Névoa',
-                'SMOKE': 'Fumaça',
-            };
-            return translations[conditionCode] || conditionCode;
-        }
-
-        function getWeatherIconClass(conditionCode) {
-            const iconMap = {
-                'CLEAR': 'bi-sun-fill',
-                'MOSTLY_CLEAR': 'bi-sun-fill',
-                'PARTLY_CLOUDY': 'bi-cloud-sun-fill',
-                'MOSTLY_CLOUDY': 'bi-cloud-fill',
-                'CLOUDY': 'bi-cloud-fill',
-                'OVERCAST': 'bi-cloud-fill',
-                'RAIN': 'bi-cloud-rain-fill',
-                'SNOW': 'bi-cloud-snow-fill',
-                'THUNDERSTORM': 'bi-cloud-lightning-fill',
-                'FOG': 'bi-cloud-haze2-fill',
-                'WINDY': 'bi-wind',
-            };
-            return iconMap[conditionCode] || 'bi-cloud-sun-fill';
-        }
-
-
-        async function fetchWeather() {
-            if (!API_KEY_GOOGLE || API_KEY_GOOGLE.trim() === '') {
-                CLIMA_ELEMENT.textContent = `${CIDADE}: Erro - API Key não configurada.`;
-                CLIMA_ICON_ELEMENT.className = 'bi bi-exclamation-triangle-fill me-2';
+            if (videos.length) {
+                var video = videos[posVideo % videos.length];
+                posVideo = (posVideo + 1) % videos.length;
+                slidesNoIntervalo = slides.length ? Math.min(porIntervalo, slides.length) : 0;
+                tocarVideo(video, videos.length === 1 && !slides.length);
                 return;
             }
+            trocarCamada(el('div', 'camada aviso', 'Nenhum vídeo ou anúncio configurado. Ajuste em Gestão da TV.'));
+            timer = setTimeout(proximo, 60000);
+        }
 
-            const weatherUrl = `https://weather.googleapis.com/v1/currentConditions:lookup?key=${API_KEY_GOOGLE}&location.latitude=${LATITUDE}&location.longitude=${LONGITUDE}`;
-            
-            try {
-                const response = await fetch(weatherUrl, {
-                    method: 'GET',
-                    headers: {
-                        'X-Goog-Api-Key': API_KEY_GOOGLE, 
-                        'Content-Type': 'application/json'
-                    }
+        function trocarCamada(nova) {
+            var antigas = Array.prototype.slice.call(palco.children);
+            palco.appendChild(nova);
+            void nova.offsetWidth;
+            nova.classList.add('visivel');
+            setTimeout(function () {
+                antigas.forEach(function (a) {
+                    var v = a.querySelector('video');
+                    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+                    a.remove();
                 });
-                
-                if (response.status === 404) {
-                    CLIMA_ELEMENT.textContent = `${CIDADE}: Erro 404. Verifique se a API Weather está habilitada.`;
-                    CLIMA_ICON_ELEMENT.className = 'bi bi-exclamation-octagon-fill me-2';
-                    return;
-                }
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    CLIMA_ELEMENT.textContent = `${CIDADE}: Erro API ${response.status}.`;
-                    CLIMA_ICON_ELEMENT.className = 'bi bi-x-circle-fill me-2';
-                    console.error("Erro na resposta da API Google Weather:", errorData);
-                    return; 
-                }
-
-                const data = await response.json();
-                
-                if (data.temperature && data.weatherCondition) {
-                    const temp = Math.round(data.temperature.degrees); 
-                    const conditionCode = data.weatherCondition.type; 
-                    const conditionTranslated = getWeatherTranslation(conditionCode);
-                    
-                    CLIMA_ELEMENT.textContent = `${CIDADE}: ${temp}°C, ${conditionTranslated}`; 
-                    CLIMA_ICON_ELEMENT.className = `bi ${getWeatherIconClass(conditionCode)} me-2`; 
-                } else {
-                    CLIMA_ELEMENT.textContent = `${CIDADE}: Dados climáticos incompletos.`;
-                    CLIMA_ICON_ELEMENT.className = 'bi bi-info-circle-fill me-2';
-                }
-
-            } catch (error) {
-                console.error("Erro de rede/API ao carregar o clima:", error);
-                CLIMA_ELEMENT.textContent = `${CIDADE}: Erro de rede/API.`;
-                CLIMA_ICON_ELEMENT.className = 'bi bi-wifi-off me-2';
-            }
+            }, 700);
         }
 
-        // --- LÓGICA DE NOTÍCIAS (Newsdata.io) e SCROLLER ---
+        function tocarVideo(item, sozinho) {
+            var meuToken = token;
+            var camada = el('div', 'camada');
+            function seguir() { if (meuToken === token) proximo(); }
 
-        function startNewsScroller() {
-            const newsContainer = NEWS_SCROLLER.parentElement;
-            
-            // 1. Reset width for correct measurement and force reflow
-            NEWS_SCROLLER.style.width = 'max-content';
-            NEWS_SCROLLER.style.animation = 'none';
-            void NEWS_SCROLLER.offsetWidth;
-
-            const textWidth = NEWS_SCROLLER.scrollWidth;
-            const containerWidth = newsContainer.clientWidth;
-            
-            if (textWidth > containerWidth) {
-                // 2. Cálculo da duração (70 pixels por segundo para velocidade constante)
-                const totalDistance = textWidth + containerWidth;
-                const duration = totalDistance / 70;
-                
-                const style = document.createElement('style');
-                document.head.appendChild(style);
-                const sheet = style.sheet;
-                const animationName = 'moveText-' + Date.now(); 
-
-                // 3. Limpa keyframes dinâmicos anteriores
-                for (let i = 0; i < document.styleSheets.length; i++) {
-                    try {
-                        const sheet = document.styleSheets[i];
-                        for (let j = 0; j < sheet.cssRules.length; j++) {
-                            if (sheet.cssRules[j].name && sheet.cssRules[j].name.startsWith('moveText-')) {
-                                sheet.deleteRule(j);
-                            }
-                        }
-                    } catch(e) { /* ignora erros de segurança em folhas externas */ }
-                }
-
-                // 4. Cria a nova regra de keyframe
-                sheet.insertRule(`
-                    @keyframes ${animationName} {
-                        0% { transform: translateX(${containerWidth}px); } /* Começa na borda direita do container */
-                        100% { transform: translateX(-${textWidth}px); } /* Termina quando o texto sai da borda esquerda */
-                    }
-                `, 0);
-
-                // 5. Aplica a animação
-                NEWS_SCROLLER.style.width = `${textWidth}px`; 
-                NEWS_SCROLLER.style.animation = `${animationName} ${duration}s linear infinite`;
-                NEWS_SCROLLER.style.position = 'absolute';
-            } else {
-                // Texto cabe, desliga a animação
-                NEWS_SCROLLER.style.position = 'static';
-                NEWS_SCROLLER.style.width = 'auto';
-                NEWS_SCROLLER.style.textAlign = 'center';
-            }
-        }
-
-        async function fetchNews() {
-            if (MANUAL_NEWS && MANUAL_NEWS.trim() !== 'None' && MANUAL_NEWS.trim() !== '') {
-                // 1. PRIORIDADE: NOTÍCIAS MANUAIS
-                NEWS_TEXT_ELEMENT.textContent = MANUAL_NEWS.replace(/None/g, '').trim();
-                startNewsScroller();
+            if (item.tipo === 'iframe') {
+                // Um único vídeo do YouTube sem anúncios: deixa tocando (o próprio link já faz loop).
+                if (sozinho && palco.querySelector('iframe[data-id="' + item.id + '"]')) return;
+                var iframe = el('iframe');
+                var sep = item.url.indexOf('?') >= 0 ? '&' : '?';
+                iframe.src = item.url + sep + 'autoplay=1&mute=1&controls=0';
+                iframe.allow = 'autoplay; fullscreen';
+                iframe.setAttribute('data-id', item.id);
+                camada.appendChild(iframe);
+                trocarCamada(camada);
+                if (!sozinho) timer = setTimeout(seguir, IFRAME_SEGUNDOS * 1000);
                 return;
             }
 
-            if (!API_KEY_NEWS || API_KEY_NEWS.trim() === '') {
-                NEWS_TEXT_ELEMENT.textContent = "Erro: API Key Newsdata.io não configurada. Use o campo manual.";
-                return;
-            }
-
-            const newsUrl = `https://newsdata.io/api/1/latest?apikey=${API_KEY_NEWS}&q=rpc&language=pt&country=br`;
-            
-            try {
-                const response = await fetch(newsUrl);
-
-                if (!response.ok) {
-                    if (response.status === 429) {
-                        console.warn("Limite da API Newsdata.io atingido. Mantendo ticker sem noticias externas.");
-                        NEWS_TEXT_ELEMENT.textContent = "Noticias temporariamente indisponiveis. Configure um ticker manual no admin para evitar limite da API.";
-                        return;
-                    }
-
-                    throw new Error(`Newsdata.io respondeu com status ${response.status}`);
+            var video = el('video');
+            video.muted = true; video.defaultMuted = true; video.autoplay = true;
+            video.playsInline = true; video.preload = 'auto';
+            video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
+            if (sozinho) video.loop = true;
+            video.src = item.url;
+            video.addEventListener('ended', seguir);
+            video.addEventListener('error', function () { timer = setTimeout(seguir, 3000); });
+            video.addEventListener('loadedmetadata', function () {
+                // Rede de segurança caso o "ended" não chegue (algumas TVs).
+                if (!sozinho && isFinite(video.duration) && video.duration > 0) {
+                    clearTimeout(timer);
+                    timer = setTimeout(seguir, (video.duration + 5) * 1000);
                 }
+            });
+            camada.appendChild(video);
+            trocarCamada(camada);
+            var p = video.play();
+            if (p && p.catch) p.catch(function () { timer = setTimeout(seguir, 3000); });
+            if (!sozinho) timer = setTimeout(seguir, 15 * 60 * 1000);
+        }
 
-                const data = await response.json();
-                
-                if (data.results && data.results.length > 0) {
-                    const headlines = data.results.slice(0, 10).map(item => `📰 ${item.title}`).join(' | ');
-                    NEWS_TEXT_ELEMENT.textContent = headlines;
-                } else {
-                    NEWS_TEXT_ELEMENT.textContent = "Nenhuma notícia do G1 encontrada. Verifique a chave da API ou insira um ticker manual.";
-                }
+        function mostrarAnuncio(s, seguinte) {
+            var meuToken = token;
+            var dur = estado.config.vitrine_segundos || 12;
+            var fotos = (s.fotos || []).slice(0, 4);
+            var porFoto = dur / Math.max(fotos.length, 1);
 
-            } catch (error) {
-                console.error("Erro na API Newsdata.io:", error);
-                NEWS_TEXT_ELEMENT.textContent = "Erro de rede/API ao carregar notícias.";
+            var c = el('div', 'camada anuncio');
+            c.style.setProperty('--dur-slide', dur + 's');
+            c.style.setProperty('--dur-foto', (porFoto + 1) + 's');
+
+            var foto = el('div', 'foto');
+            var grandes = fotos.map(function (url, i) {
+                var img = el('img', 'grande' + (i === 0 ? ' ativa' : ''));
+                img.src = url; img.alt = '';
+                foto.appendChild(img);
+                return img;
+            });
+            var minis = [];
+            if (fotos.length > 1) {
+                var tira = el('div', 'miniaturas');
+                minis = fotos.map(function (url, i) {
+                    var m = el('img', i === 0 ? 'ativa' : '');
+                    m.src = url; m.alt = '';
+                    tira.appendChild(m);
+                    return m;
+                });
+                foto.appendChild(tira);
             }
 
-            // 3. Inicia o scroller após carregar as notícias
-            startNewsScroller();
-        }
-
-        // --- LÓGICA DE RECARGA DE 24H ---
-        const VIDEO_URL = "{{ video_ativo.video_url|default:''|escapejs }}";
-        const LAST_UPDATED_STR = "{{ video_config.last_updated|date:'U' }}";
-        const CHECK_INTERVAL_MS = 60000;
-        const REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000;
-        let lastUpdatedTimestamp = parseInt(LAST_UPDATED_STR) * 1000;
-
-        if (Date.now() < lastUpdatedTimestamp || isNaN(lastUpdatedTimestamp)) {
-             lastUpdatedTimestamp = Date.now();
-        }
-
-        function checkRefreshNeeded() {
-            const currentTime = Date.now();
-            if ((currentTime - lastUpdatedTimestamp) >= REFRESH_THRESHOLD_MS) {
-                console.log("Limite de 24 horas excedido. Recarregando a página.");
-                window.location.reload(true); 
-                return;
+            var painel = el('div', 'painel');
+            var topo = el('div', 'topo');
+            topo.appendChild(el('span', 'selo', 'Seleção Spagi Motors'));
+            var logo = el('img'); logo.src = LOGO; logo.alt = 'Spagi Motors';
+            topo.appendChild(logo);
+            painel.appendChild(topo);
+            painel.appendChild(el('h1', '', s.nome));
+            if (s.versao) painel.appendChild(el('div', 'versao', s.versao));
+            if (s.specs && s.specs.length) {
+                var specs = el('div', 'specs');
+                s.specs.forEach(function (t) { specs.appendChild(el('span', '', t)); });
+                painel.appendChild(specs);
             }
+            if (s.chamada) painel.appendChild(el('div', 'chamada', s.chamada));
+            if (s.destaques && s.destaques.length) {
+                var ul = el('ul');
+                s.destaques.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+                painel.appendChild(ul);
+            }
+            var rodape = el('div', 'rodape');
+            var preco = el('div', 'preco');
+            preco.appendChild(el('small', '', s.preco === 'Consulte' ? 'Preço' : 'À vista'));
+            preco.appendChild(el('b', '', s.preco));
+            rodape.appendChild(preco);
+            if (s.qr) {
+                var qr = el('div', 'qr');
+                qr.innerHTML = s.qr;   // SVG gerado pelo servidor (segno), não vem do site
+                qr.appendChild(el('div', '', 'Fotos e condições'));
+                rodape.appendChild(qr);
+            }
+            painel.appendChild(rodape);
+
+            c.appendChild(foto);
+            c.appendChild(painel);
+            var prog = el('div', 'progresso'); prog.appendChild(el('i'));
+            c.appendChild(prog);
+            trocarCamada(c);
+
+            // Troca as fotos dentro do anúncio.
+            var atual = 0;
+            var troca = setInterval(function () {
+                if (meuToken !== token || grandes.length < 2) { clearInterval(troca); return; }
+                grandes[atual].classList.remove('ativa');
+                if (minis[atual]) minis[atual].classList.remove('ativa');
+                atual = (atual + 1) % grandes.length;
+                grandes[atual].classList.add('ativa');
+                if (minis[atual]) minis[atual].classList.add('ativa');
+            }, porFoto * 1000);
+
+            // Já pede ao navegador a primeira foto do próximo anúncio.
+            if (seguinte && seguinte.fotos && seguinte.fotos[0]) { new Image().src = seguinte.fotos[0]; }
+
+            timer = setTimeout(function () {
+                clearInterval(troca);
+                if (meuToken === token) proximo();
+            }, dur * 1000);
         }
-        
-        // Inicia a busca do clima e notícias (o clima a cada 1h, notícias a cada 10 min)
-        initializePlaylist();
-        fetchWeather();
-        fetchNews();
-        setInterval(fetchWeather, 10800000); 
-        setInterval(fetchNews, 10800000); // 3 horas, reduzindo risco de limite da Newsdata.io
-        setInterval(checkRefreshNeeded, CHECK_INTERVAL_MS);
-        
-        console.log("Player de TV Inicializado. Clima, notícias e auto-refresh ativos.");
+
+        /* ---------------- barra: hora, clima, notícias ---------------- */
+
+        var DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+        function atualizarHora() {
+            var d = new Date();
+            document.getElementById('hora').textContent =
+                String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            document.getElementById('data').textContent = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+            // Recarga de manutenção 1x por dia, às 5h (vídeos e fotos vêm do cache da TV).
+            if (d.getHours() === 5 && Date.now() - abertoEm > 12 * 3600 * 1000) location.reload();
+        }
+
+        var ICONES = {
+            'sol': '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+            'sol-nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#fbbf24" d="M8 3v1.5M3.5 8H2M4.5 4.5l1 1M12.5 5.5l-1 1"/><circle stroke="#fbbf24" cx="8" cy="8" r="3"/><path stroke="#e4e4e7" fill="#18181b" d="M17.5 20H8a4 4 0 1 1 .7-7.9A5 5 0 0 1 18 13a3.5 3.5 0 0 1-.5 7z"/></svg>',
+            'nuvem': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>',
+            'chuva': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#60a5fa" d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+            'raio': '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path stroke="#e4e4e7" d="M17.5 15H8a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 7 4 4 0 0 1 17.5 15z"/><path stroke="#fbbf24" d="M12 14l-2 4h4l-2 4"/></svg>',
+            'nevoa': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M2 13h18M6 17h14"/></svg>',
+            'vento': '<svg viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
+        };
+
+        function mostrarClima() {
+            var c = estado.clima || {};
+            var caixa = document.getElementById('clima');
+            if (c.temperatura == null) { caixa.hidden = true; return; }
+            caixa.innerHTML = ICONES[c.icone] || ICONES['sol-nuvem'];
+            caixa.appendChild(el('b', '', c.temperatura + '°'));
+            var txt = el('span');
+            txt.appendChild(document.createTextNode(c.descricao || ''));
+            txt.appendChild(document.createElement('br'));
+            txt.appendChild(document.createTextNode(c.cidade || ''));
+            caixa.appendChild(txt);
+            caixa.hidden = false;
+        }
+
+        var tickerAtual = null;
+        function mostrarTicker() {
+            var itens = estado.ticker || [];
+            var chave = JSON.stringify(itens);
+            if (chave === tickerAtual) return;   // não reinicia a rolagem à toa
+            tickerAtual = chave;
+            var trilho = document.getElementById('trilho');
+            trilho.style.animation = 'none';
+            trilho.textContent = '';
+            if (!itens.length) return;
+            // Conteúdo duplicado para a rolagem emendar sem buraco.
+            for (var vez = 0; vez < 2; vez++) {
+                itens.forEach(function (t) {
+                    trilho.appendChild(el('span', '', t));
+                    trilho.appendChild(el('em', '', '•'));
+                });
+            }
+            var metade = trilho.scrollWidth / 2;
+            var pxPorSegundo = window.innerWidth / 20;   // mesma velocidade de leitura em qualquer TV
+            trilho.style.animation = 'rolar ' + Math.max(metade / pxPorSegundo, 10) + 's linear infinite';
+        }
+
+        /* ---------------- checagem leve: "mudou algo?" ---------------- */
+
+        function checarEstado() {
+            fetch(URL_ESTADO, { headers: { 'If-None-Match': '"' + estado.versao + '"' }, cache: 'no-store' })
+                .then(function (r) { return r.status === 200 ? r.json() : null; })
+                .then(function (novo) {
+                    if (!novo || novo.versao === estado.versao) return;
+                    estadoPendente = novo;
+                    // Clima e notícias podem trocar na hora; vídeos e anúncios no próximo item.
+                    estado.clima = novo.clima; estado.ticker = novo.ticker;
+                    mostrarClima(); mostrarTicker();
+                    if (!palco.children.length || palco.querySelector('.aviso')) proximo();
+                })
+                .catch(function () { /* sem rede: segue tocando o que já tem */ });
+        }
+
+        /* ---------------- vídeos guardados na TV (service worker) ---------------- */
+
+        function guardarMidias() {
+            if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+            var videos = (estado.videos || [])
+                .filter(function (v) { return v.tipo === 'video'; })
+                .map(function (v) { return v.url; });
+            navigator.serviceWorker.controller.postMessage({ tipo: 'tv-guardar-videos', urls: videos });
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+                regs.forEach(function (r) {
+                    if (r.scope.indexOf('/static/images/js/') >= 0) r.unregister();
+                });
+            }).finally(function () {
+                navigator.serviceWorker.register("{% url 'service_worker' %}?tv=4", { scope: '/tv-video/', updateViaCache: 'none' })
+                    .catch(function (e) { console.warn('Service worker da TV não registrou:', e); });
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', guardarMidias);
+            navigator.serviceWorker.ready.then(function () { setTimeout(guardarMidias, 2000); });
+        }
+
+        atualizarHora();
+        setInterval(atualizarHora, 15000);
+        mostrarClima();
+        mostrarTicker();
+        proximo();
+        setInterval(checarEstado, CHECAGEM_MS);
+    })();
     </script>
-    <script>
-     if ("serviceWorker" in navigator) {
-         const serviceWorkerUrl = "{% url 'service_worker' %}?v={{ tv_sw_version }}&sw=3";
-         navigator.serviceWorker.getRegistrations()
-             .then(function (registrations) {
-                 return Promise.all(registrations.map(function (registration) {
-                     if (registration.scope.includes('/static/images/js/') || registration.scope === window.location.origin + '/') {
-                         return registration.unregister();
-                     }
-                     return Promise.resolve();
-                 }));
-             })
-             .then(function () {
-                 console.log("Service Worker URL da TV:", serviceWorkerUrl);
-                 return navigator.serviceWorker.register(serviceWorkerUrl, {
-                     scope: '/tv-video/',
-                     updateViaCache: 'none'
-                 });
-             })
-             .then(function (registration) {
-                 console.log("Service Worker registrado no escopo correto da TV:", registration.scope);
-                 return registration.update().catch(function (error) {
-                     console.warn("Nao foi possivel atualizar o Service Worker imediatamente:", error);
-                 });
-             })
-             .catch(function (error) {
-                 console.log("Falha ao registrar Service Worker da TV:", error);
-             });
-     }
-</script>
 </body>
 </html>

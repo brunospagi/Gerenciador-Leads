@@ -6,6 +6,9 @@ from .views import (
     TVProgramacaoCreateView,
     TVProgramacaoUpdateView,
     TVProgramacaoDeleteView,
+    TVEstadoView,
+    TVVitrineAtualizarView,
+    TVAnuncioToggleView,
     BannerListView, 
     BannerCreateView, 
     BannerUpdateView, 
@@ -14,7 +17,10 @@ from .views import (
 
 urlpatterns = [
     path('tv-video/', TVVideoView.as_view(), name='tv_video_display'),
+    path('tv-video/estado/', TVEstadoView.as_view(), name='tv_estado'),
     path('tv/gestao/', TVGestaoView.as_view(), name='tv_gestao'),
+    path('tv/gestao/anuncios/atualizar/', TVVitrineAtualizarView.as_view(), name='tv_vitrine_atualizar'),
+    path('tv/gestao/anuncios/<int:pk>/alternar/', TVAnuncioToggleView.as_view(), name='tv_anuncio_toggle'),
     path('tv/gestao/configuracao/', TVConfigUpdateView.as_view(), name='tv_config_update'),
     path('tv/gestao/programacao/nova/', TVProgramacaoCreateView.as_view(), name='tv_programacao_create'),
     path('tv/gestao/programacao/<int:pk>/editar/', TVProgramacaoUpdateView.as_view(), name='tv_programacao_update'),

@@ -4,8 +4,14 @@ from .models import Banner, TVVideo, TVProgramacaoItem
 class TVVideoForm(forms.ModelForm):
     class Meta:
         model = TVVideo
-        fields = ['titulo', 'video_url', 'video_mp4', 'newsdata_api_key', 'manual_news_ticker']
+        fields = [
+            'titulo', 'video_url', 'video_mp4', 'newsdata_api_key', 'manual_news_ticker',
+            'vitrine_ativa', 'vitrine_por_intervalo', 'vitrine_segundos',
+        ]
         widgets = {
+            'vitrine_ativa': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'vitrine_por_intervalo': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 20}),
+            'vitrine_segundos': forms.NumberInput(attrs={'class': 'form-control', 'min': 5, 'max': 60}),
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),
             'video_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'Ex: https://www.youtube.com/embed/SEU_ID?autoplay=1&mute=1&loop=1&playlist=SEU_ID'}),
             'video_mp4': forms.ClearableFileInput(attrs={'class': 'form-control'}),

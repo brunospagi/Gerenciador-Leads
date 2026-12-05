@@ -59,3 +59,178 @@ class TVProgramacaoServiceTests(TestCase):
         atual = get_tv_programacao_ativa(agora)
 
         self.assertEqual(atual.id, item.id)
+
+
+from decimal import Decimal
+from unittest import mock
+
+from django.core.cache import cache
+from django.test import override_settings
+from django.urls import reverse
+
+from marketing_ia.models import VeiculoAnuncio
+
+from .models import TVAnuncioVeiculo, TVVideo
+from . import vitrine
+from .tv_externos import montar_ticker, obter_clima
+
+
+def _veiculo(**extra):
+    dados = dict(
+        external_id='437260',
+        url='https://www.spagimotors.com.br/carros/honda/civic/id-437260',
+        tipo='CARRO',
+        marca='Honda',
+        modelo='Civic',
+        titulo='EXL 2.0 Flex Automático',
+        preco=Decimal('109900'),
+        ano='2019/2019',
+        km='58.000',
+        cor='Prata',
+        cambio='Automático',
+        opcionais=['Ar condicionado', 'Bancos de couro'],
+        aceita_troca=True,
+        foto_principal_url='https://cdn.example.com/veiculos/437260/1.jpg',
+        fotos_urls=['https://cdn.example.com/veiculos/437260/1.jpg', 'https://cdn.example.com/veiculos/437260/2.jpg'],
+    )
+    dados.update(extra)
+    return VeiculoAnuncio.objects.create(**dados)
+
+
+TEXTO_IA = {
+    'nome': 'Honda Civic',
+    'versao': 'EXL 2.0 Flex Automático',
+    'chamada': 'Sedã completo e pronto para a família.',
+    'destaques': ['Bancos de couro', 'Ar condicionado', 'Aceita troca', 'Item a mais'],
+}
+
+
+class TVVitrineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste'))
+    def test_so_chama_ia_quando_o_veiculo_muda(self, gerar):
+        veiculo = _veiculo()
+
+        self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'gerado')
+        self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'mantido')
+        self.assertEqual(gerar.call_count, 1)
+
+        veiculo.preco = Decimal('104900')
+        veiculo.save()
+        self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'gerado')
+        self.assertEqual(gerar.call_count, 2)
+
+        anuncio = TVAnuncioVeiculo.objects.get(veiculo=veiculo)
+        self.assertEqual(anuncio.chamada, 'Sedã completo e pronto para a família')  # sem ponto final
+        self.assertEqual(len(anuncio.destaques), 3)
+        self.assertTrue(anuncio.gerado_por_ia)
+
+    @mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste'))
+    def test_hash_estavel_ao_recarregar_do_banco(self, gerar):
+        veiculo = _veiculo()
+        vitrine.atualizar_anuncio(veiculo)
+        recarregado = VeiculoAnuncio.objects.get(pk=veiculo.pk)
+        self.assertEqual(vitrine.atualizar_anuncio(recarregado), 'mantido')
+        gerar.assert_called_once()
+
+    def test_falha_da_ia_nao_apaga_texto_bom(self):
+        veiculo = _veiculo()
+        with mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste')):
+            vitrine.atualizar_anuncio(veiculo)
+        veiculo.km = '60.000'
+        veiculo.save()
+        with mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(None, None)):
+            self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'mantido')
+        anuncio = TVAnuncioVeiculo.objects.get(veiculo=veiculo)
+        self.assertEqual(anuncio.chamada, 'Sedã completo e pronto para a família')
+        # Hash antigo continua: a próxima rotina tenta a IA de novo.
+        self.assertNotEqual(anuncio.hash_dados, vitrine.calcular_hash(veiculo))
+
+    def test_sem_ia_usa_texto_padrao_e_tenta_de_novo_depois(self):
+        veiculo = _veiculo()
+        with mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(None, None)):
+            self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'padrao')
+        anuncio = TVAnuncioVeiculo.objects.get(veiculo=veiculo)
+        self.assertEqual(anuncio.nome, 'Honda Civic')
+        self.assertIn('Aceita troca', anuncio.destaques)
+        self.assertFalse(anuncio.gerado_por_ia)
+
+        with mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste')) as gerar:
+            self.assertEqual(vitrine.atualizar_anuncio(veiculo), 'gerado')
+            gerar.assert_called_once()
+
+    @mock.patch('leadge.vitrine.gerar_texto_ia', return_value=(TEXTO_IA, 'gemini-teste'))
+    def test_slides_so_com_veiculos_ativos_e_visiveis(self, _gerar):
+        ativo = _veiculo()
+        vendido = _veiculo(external_id='1', url='https://x/id-1', ativo=False)
+        oculto = _veiculo(external_id='2', url='https://x/id-2')
+        for v in (ativo, vendido, oculto):
+            vitrine.atualizar_anuncio(v)
+        TVAnuncioVeiculo.objects.filter(veiculo=oculto).update(exibir_na_tv=False)
+
+        slides = vitrine.slides_da_vitrine()
+
+        self.assertEqual([s['id'] for s in slides], [f'v{ativo.pk}'])
+        self.assertEqual(slides[0]['preco'], 'R$ 109.900')
+        self.assertEqual(slides[0]['specs'], ['2019/2019', '58.000 km', 'Automático', 'Prata'])
+        self.assertEqual(len(slides[0]['fotos']), 2)
+
+    def test_ticker_manual_tem_prioridade(self):
+        with mock.patch('leadge.tv_externos.obter_noticias') as noticias:
+            self.assertEqual(montar_ticker('Feirão | Garantia de 1 ano | ', 'chave'), ['Feirão', 'Garantia de 1 ano'])
+            noticias.assert_not_called()
+
+    @override_settings(GOOGLE_MAPS_API_KEY='')
+    def test_clima_sem_chave_nao_chama_api(self):
+        with mock.patch('leadge.tv_externos.requests.get') as get:
+            self.assertEqual(obter_clima(), {})
+            get.assert_not_called()
+
+    @override_settings(GOOGLE_MAPS_API_KEY='chave-google-secreta')
+    def test_clima_e_cacheado(self):
+        resposta = mock.Mock()
+        resposta.json.return_value = {'temperature': {'degrees': 23.4}, 'weatherCondition': {'type': 'PARTLY_CLOUDY'}}
+        with mock.patch('leadge.tv_externos.requests.get', return_value=resposta) as get:
+            self.assertEqual(obter_clima()['temperatura'], 23)
+            obter_clima()
+            get.assert_called_once()
+
+
+@override_settings(GOOGLE_MAPS_API_KEY='chave-google-secreta')
+class TVPaginaTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        cache.set('tv:clima', {}, 60)
+        TVVideo.objects.create(
+            video_url='https://example.com/promo.mp4',
+            titulo='Promo',
+            newsdata_api_key='pub_chave_secreta',
+            manual_news_ticker='Feirão de fim de ano',
+        )
+
+    def test_pagina_nao_expoe_chaves(self):
+        resposta = self.client.get(reverse('tv_video_display'))
+        self.assertEqual(resposta.status_code, 200)
+        html = resposta.content.decode()
+        self.assertNotIn('chave-google-secreta', html)
+        self.assertNotIn('pub_chave_secreta', html)
+        self.assertNotIn('location.reload(true)', html)
+        self.assertIn('fim de ano', html)
+
+    def test_estado_responde_304_quando_nada_mudou(self):
+        url = reverse('tv_estado')
+        primeira = self.client.get(url)
+        self.assertEqual(primeira.status_code, 200)
+        etag = primeira['ETag']
+        self.assertEqual(etag, f'"{primeira.json()["versao"]}"')
+
+        segunda = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(segunda.status_code, 304)
+        self.assertEqual(segunda.content, b'')
+
+        TVVideo.objects.update(manual_news_ticker='Nova promoção')
+        terceira = self.client.get(url, HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(terceira.status_code, 200)
+        self.assertEqual(terceira.json()['ticker'], ['Nova promoção'])
