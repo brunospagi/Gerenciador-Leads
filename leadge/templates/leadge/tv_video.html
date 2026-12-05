@@ -35,6 +35,8 @@
 
         /* ---------- palco ---------- */
         #palco { position: absolute; inset: 0 0 var(--barra) 0; overflow: hidden; background: #000; }
+        #tela.sem-barra { --barra: 0px; }
+        #tela.sem-barra #barra { display: none; }
         .camada { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
         .camada.visivel { opacity: 1; }
         .camada video, .camada iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
@@ -220,6 +222,7 @@
                 posSlide = posSlide % Math.max(slidesAtivos().length, 1);
                 posNoticia = posNoticia % Math.max(noticiasAtivas().length, 1);
                 guardarMidias();
+                aplicarMargem();
             }
 
             var videos = estado.videos || [];
@@ -404,7 +407,7 @@
 
         function mostrarNoticia(n, seguinte) {
             var meuToken = token;
-            var dur = estado.config.vitrine_segundos || 12;
+            var dur = estado.config.noticias_segundos || 12;
             var c = el('div', 'camada anuncio noticia de-' + (n.fonte || '').toLowerCase() + (n.imagem ? '' : ' sem-foto'));
             c.style.setProperty('--dur-slide', dur + 's');
             c.style.setProperty('--dur-foto', (dur + 1) + 's');
@@ -563,12 +566,22 @@
 
         /* ---------------- app da TV: tela sempre ligada, tela cheia, overscan ---------------- */
 
-        var margem = parseFloat(new URLSearchParams(location.search).get('margem') || localStorage.getItem('spagi-tv-margem') || '0');
-        if (margem > 0 && margem <= 10) {
-            localStorage.setItem('spagi-tv-margem', String(margem));
-            document.getElementById('tela').style.setProperty('--margem', margem + 'vh ' + margem + 'vw');
-            document.documentElement.style.fontSize = 'min(calc(' + (100 - 2 * margem) + 'vw / 120), calc(' + (100 - 2 * margem) + 'vh / 67.5))';
+        // A margem vem da configuração da TV; ?margem=N na URL vale só para testar.
+        var margemDaUrl = new URLSearchParams(location.search).get('margem');
+        function aplicarBarra() {
+            document.getElementById('tela').classList.toggle('sem-barra', estado.config.barra === false);
         }
+
+        function aplicarMargem() {
+            aplicarBarra();
+            var margem = parseFloat(margemDaUrl !== null ? margemDaUrl : (estado.config.margem || 0));
+            if (!(margem > 0 && margem <= 10)) margem = 0;
+            document.getElementById('tela').style.setProperty('--margem', margem ? margem + 'vh ' + margem + 'vw' : '0');
+            document.documentElement.style.fontSize = margem
+                ? 'min(calc(' + (100 - 2 * margem) + 'vw / 120), calc(' + (100 - 2 * margem) + 'vh / 67.5))'
+                : '';
+        }
+        aplicarMargem();
 
         var travaTela = null;
         function manterTelaLigada() {

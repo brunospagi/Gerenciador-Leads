@@ -417,3 +417,101 @@ class TVClimaWeatherAPITests(TestCase):
             {'cidade': 'São José dos Pinhais', 'temperatura': 23, 'descricao': 'Parcialmente nublado',
              'icone': 'sol-nuvem', 'maxima': 27, 'minima': 16, 'chuva': 40, 'credito': 'Dados: WeatherAPI.com'},
         )
+
+    @override_settings(GOOGLE_MAPS_API_KEY='')
+    def test_cidade_configurada_e_clima_desligado(self):
+        config = TVVideo(weatherapi_key='chave', clima_cidade='Curitiba', clima_minutos=30)
+        resposta = mock.Mock()
+        resposta.json.return_value = {'current': {'temp_c': 20, 'condition': {'code': 1000}}, 'forecast': {'forecastday': [{}]}}
+        with mock.patch('leadge.tv_externos.requests.get', return_value=resposta) as get:
+            clima = obter_clima(config)
+        self.assertEqual(get.call_args[1]['params']['q'], 'Curitiba, Brazil')
+        self.assertEqual(clima['cidade'], 'Curitiba')
+
+        config.clima_ativo = False
+        with mock.patch('leadge.tv_externos.requests.get') as get:
+            self.assertEqual(obter_clima(config), {})
+        get.assert_not_called()
+
+
+from zoneinfo import ZoneInfo
+
+from .forms import TVVideoForm
+from .models import TVVitrineExecucao
+from .tv_agenda import hora_da_vitrine, hora_das_noticias, proxima_vitrine
+from .tv_estado import montar_estado, obter_config
+
+BRASILIA = ZoneInfo('America/Sao_Paulo')
+
+
+class TVConfiguracaoCentralTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.config = obter_config()
+
+    def test_horas_das_noticias_aceita_formatos_comuns(self):
+        self.config.noticias_horarios = '6h, 12:00; 17, 99, x'
+        self.assertEqual(self.config.horas_noticias(), [6, 12, 17])
+
+    def test_agenda_das_noticias_respeita_horario_de_brasilia(self):
+        self.config.noticias_horarios = '6, 17'
+        self.config.noticias_atualizadas_em = None
+        as_6 = datetime(2026, 12, 7, 6, 2, tzinfo=BRASILIA)
+        as_9 = datetime(2026, 12, 7, 9, 2, tzinfo=BRASILIA)
+        self.assertTrue(hora_das_noticias(self.config, as_6))
+        self.assertFalse(hora_das_noticias(self.config, as_9))
+        # Já buscou há 10 minutos: não repete.
+        self.config.noticias_atualizadas_em = datetime(2026, 12, 7, 5, 52, tzinfo=BRASILIA)
+        self.assertFalse(hora_das_noticias(self.config, as_6))
+
+    def test_agenda_da_vitrine_no_dia_e_hora_escolhidos(self):
+        self.config.vitrine_dia_semana = 2   # quarta
+        self.config.vitrine_hora = 5
+        quarta_5 = datetime(2026, 12, 9, 5, 2, tzinfo=BRASILIA)
+        self.assertTrue(hora_da_vitrine(self.config, quarta_5))
+        self.assertFalse(hora_da_vitrine(self.config, datetime(2026, 12, 8, 5, 2, tzinfo=BRASILIA)))
+        self.config.vitrine_auto = False
+        self.assertFalse(hora_da_vitrine(self.config, quarta_5))
+        self.config.vitrine_auto = True
+        # Já rodou pelo cron nas últimas 6 horas: não roda de novo.
+        agora = timezone.localtime()
+        self.config.vitrine_dia_semana, self.config.vitrine_hora = agora.weekday(), agora.hour
+        self.assertTrue(hora_da_vitrine(self.config, agora))
+        TVVitrineExecucao.objects.create(origem='CRON', status='OK')
+        self.assertFalse(hora_da_vitrine(self.config, agora))
+        # Quarta às 6h já passou das 5h: a próxima é na quarta seguinte.
+        self.config.vitrine_dia_semana, self.config.vitrine_hora = 2, 5
+        self.assertEqual(proxima_vitrine(self.config, datetime(2026, 12, 9, 6, 0, tzinfo=BRASILIA)).day, 16)
+        self.assertEqual(proxima_vitrine(self.config, datetime(2026, 12, 9, 4, 0, tzinfo=BRASILIA)).day, 9)
+
+    def test_liga_desliga_refletem_no_estado_da_tv(self):
+        TVVideo.objects.filter(pk=self.config.pk).update(
+            barra_ativa=False, noticias_cards_ativo=False, clima_ativo=True,
+            noticias_salvas=[{'texto': 'Manchete', 'fonte': 'g1', 'link': 'https://g1.globo.com/x', 'qr': '<svg/>'}],
+            noticias_atualizadas_em=timezone.now(), tela_margem=Decimal('2.5'), noticias_segundos=15,
+        )
+        with mock.patch('leadge.tv_estado.obter_clima') as clima:
+            estado = montar_estado()
+        clima.assert_not_called()
+        self.assertEqual(estado['ticker'], [])
+        self.assertEqual(estado['noticias'], [])
+        self.assertFalse(estado['config']['barra'])
+        self.assertEqual(estado['config']['noticias_por_intervalo'], 0)
+        self.assertEqual(estado['config']['margem'], 2.5)
+        self.assertEqual(estado['config']['noticias_segundos'], 15)
+
+    def test_formulario_valida_horarios_e_limites(self):
+        dados = {
+            'titulo': 'TV', 'video_url': 'https://example.com/v.mp4', 'fonte_noticias': 'PORTAIS',
+            'editoria_noticias': 'geral', 'noticias_por_intervalo': 2, 'vitrine_por_intervalo': 3,
+            'vitrine_segundos': 12, 'noticias_segundos': 12, 'noticias_horarios': '17, 6h, 6',
+            'clima_cidade': 'Curitiba', 'clima_minutos': 30, 'vitrine_dia_semana': 0, 'vitrine_hora': 4,
+            'tela_margem': '0',
+        }
+        form = TVVideoForm(data=dados, instance=self.config)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['noticias_horarios'], '6, 17')
+
+        ruim = TVVideoForm(data={**dados, 'noticias_horarios': '25', 'clima_minutos': 5, 'vitrine_hora': 30, 'tela_margem': '12'}, instance=self.config)
+        self.assertFalse(ruim.is_valid())
+        self.assertEqual(set(ruim.errors), {'noticias_horarios', 'clima_minutos', 'vitrine_hora', 'tela_margem'})

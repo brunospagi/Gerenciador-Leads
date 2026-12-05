@@ -60,11 +60,20 @@ def _icone_weatherapi(codigo, dia=True):
     return 'nuvem'
 
 
-def _clima_weatherapi(chave):
+def _consulta_cidade(cidade):
+    """Texto de busca da WeatherAPI: a cidade padrão vai por coordenada (mais exata)."""
+    cidade = (cidade or '').strip()
+    if not cidade or cidade.lower() == CIDADE.lower():
+        return f'{LATITUDE},{LONGITUDE}', CIDADE
+    return f'{cidade}, Brazil', cidade
+
+
+def _clima_weatherapi(chave, cidade=''):
     """Uma chamada (previsão de 1 dia) traz o tempo agora e máxima/mínima/chuva do dia."""
+    consulta, nome = _consulta_cidade(cidade)
     resposta = requests.get(
         'https://api.weatherapi.com/v1/forecast.json',
-        params={'key': chave, 'q': f'{LATITUDE},{LONGITUDE}', 'days': 1, 'lang': 'pt', 'aqi': 'no', 'alerts': 'no'},
+        params={'key': chave, 'q': consulta, 'days': 1, 'lang': 'pt', 'aqi': 'no', 'alerts': 'no'},
         timeout=8,
     )
     resposta.raise_for_status()
@@ -78,7 +87,7 @@ def _clima_weatherapi(chave):
         return round(valor) if isinstance(valor, (int, float)) else None
 
     return {
-        'cidade': CIDADE,
+        'cidade': nome,
         'temperatura': round(atual.get('temp_c')),
         'descricao': (condicao.get('text') or '').strip().capitalize(),
         'icone': _icone_weatherapi(condicao.get('code'), bool(atual.get('is_day', 1))),
@@ -110,10 +119,17 @@ def _clima_google(chave):
 
 def obter_clima(config=None):
     """
-    Clima atual, cacheado por 1 hora. Usa a WeatherAPI (chave da configuração
-    da TV ou WEATHERAPI_KEY); sem ela, cai no Google Weather se houver chave.
+    Clima atual, cacheado pelo tempo escolhido na configuração (padrão 1 hora).
+    Usa a WeatherAPI (chave da configuração da TV ou WEATHERAPI_KEY); sem ela,
+    cai no Google Weather se houver chave. Desligado na configuração, não busca nada.
     """
-    chave_cache = 'tv:clima'
+    if config is not None and not getattr(config, 'clima_ativo', True):
+        return {}
+    cidade = (getattr(config, 'clima_cidade', '') or '').strip()
+    minutos = max(int(getattr(config, 'clima_minutos', 0) or 60), 15)
+    # A cidade entra na chave: trocar a cidade na configuração busca de novo na hora,
+    # em todos os workers (o cache local é por processo).
+    chave_cache = 'tv:clima' if not cidade or cidade.lower() == CIDADE.lower() else f'tv:clima:{cidade.lower()}'
     dados = cache.get(chave_cache)
     if dados is not None:
         return dados
@@ -125,12 +141,12 @@ def obter_clima(config=None):
     chave_google = (getattr(settings, 'GOOGLE_MAPS_API_KEY', '') or '').strip()
     try:
         if chave_weatherapi:
-            dados = _clima_weatherapi(chave_weatherapi)
+            dados = _clima_weatherapi(chave_weatherapi, cidade)
         elif chave_google:
             dados = _clima_google(chave_google)
         else:
             dados = {}
-        cache.set(chave_cache, dados, CACHE_OK if dados else CACHE_FALHA)
+        cache.set(chave_cache, dados, minutos * 60 if dados else CACHE_FALHA)
         return dados
     except Exception as exc:
         logger.warning('TV: falha ao buscar clima: %s', exc)

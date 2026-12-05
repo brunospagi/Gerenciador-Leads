@@ -127,12 +127,29 @@ class TVConfigUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
         )
         return config
 
+    def get_context_data(self, **kwargs):
+        from .tv_agenda import proxima_busca_noticias, proxima_vitrine
+
+        contexto = super().get_context_data(**kwargs)
+        contexto['proxima_busca_noticias'] = proxima_busca_noticias(self.object)
+        contexto['proxima_vitrine'] = proxima_vitrine(self.object)
+        contexto['ultima_vitrine'] = TVVitrineExecucao.objects.first()
+        return contexto
+
     def form_valid(self, form):
         resposta = super().form_valid(form)
-        if {'fonte_noticias', 'editoria_noticias'} & set(form.changed_data) and self.object.fonte_noticias == 'PORTAIS':
+        buscar_agora = 'buscar_noticias' in self.request.POST
+        mudou_fonte = {'fonte_noticias', 'editoria_noticias'} & set(form.changed_data)
+        if (buscar_agora or mudou_fonte) and self.object.fonte_noticias == 'PORTAIS':
             from .tv_externos import atualizar_noticias
 
-            atualizar_noticias(self.object)
+            total = atualizar_noticias(self.object)
+            if buscar_agora:
+                if total is None:
+                    messages.warning(self.request, "Não foi possível falar com o UOL e o g1 agora; a TV mantém as notícias anteriores.")
+                else:
+                    messages.success(self.request, f"Configuração salva e {total} manchetes buscadas agora.")
+                return redirect('tv_config_update')
         messages.success(self.request, "Configurações globais da TV atualizadas com sucesso.")
         return resposta
 
