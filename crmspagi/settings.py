@@ -207,7 +207,13 @@ MINIO_STORAGE_ACCESS_KEY = os.getenv('MINIO_STORAGE_ACCESS_KEY')
 MINIO_STORAGE_SECRET_KEY = os.getenv('MINIO_STORAGE_SECRET_KEY')
 MINIO_STORAGE_USE_HTTPS = os.getenv('MINIO_STORAGE_USE_HTTPS', 'True') == 'True'
 MINIO_STORAGE_MEDIA_BUCKET_NAME = os.getenv('MINIO_STORAGE_MEDIA_BUCKET_NAME', 'leads-spagi-media')
-MINIO_STORAGE_AUTO_CREATE_MEDIA_BUCKET = True
+# O bucket de midia ja existe em producao. Sem isto, cada processo Django (migrate,
+# collectstatic, cada worker do gunicorn) chama bucket_exists() no MinIO ao importar
+# leadge.models (PublicMediaStorage() instanciado no FileField). O cliente minio usa
+# timeout de 5 min com 5 retentativas: se o MinIO estiver lento/fora, o container
+# fica parado sem log (ex.: travado em "Coletando arquivos estaticos...").
+MINIO_STORAGE_ASSUME_MEDIA_BUCKET_EXISTS = os.getenv('MINIO_STORAGE_ASSUME_MEDIA_BUCKET_EXISTS', 'True') == 'True'
+MINIO_STORAGE_AUTO_CREATE_MEDIA_BUCKET = os.getenv('MINIO_STORAGE_AUTO_CREATE_MEDIA_BUCKET', 'False') == 'True'
 
 # NOTA: DEFAULT_FILE_STORAGE / STATICFILES_STORAGE (estilo antigo) foram removidos pelo
 # Django a partir da 5.1 - o shim de compatibilidade que convertia essas configuracoes
