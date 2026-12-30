@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Histórico de acessos{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-dark"><i class="fa fa-history me-2"></i> Histórico de uso das senhas</h2>
+        <a href="{% url 'credencial_list' %}" class="btn btn-outline-secondary">Voltar</a>
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+                <thead><tr><th>Quando</th><th>Usuário</th><th>Portal</th><th>Resultado</th><th>IP</th><th>Página</th></tr></thead>
+                <tbody>
+                {% for u in usos %}
+                <tr>
+                    <td class="text-nowrap">{{ u.quando|date:"d/m/Y H:i" }}</td>
+                    <td>{{ u.user.username|default:"—" }}</td>
+                    <td>{{ u.credencial.nome|default:"(excluído)" }}</td>
+                    <td>{% if u.sucesso %}<span class="badge bg-success">preenchido</span>{% else %}<span class="badge bg-danger">{{ u.motivo|default:"negado" }}</span>{% endif %}</td>
+                    <td class="small text-muted">{{ u.ip|default:"" }}</td>
+                    <td class="small text-muted text-truncate" style="max-width: 280px;">{{ u.pagina }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Nenhum uso registrado ainda.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

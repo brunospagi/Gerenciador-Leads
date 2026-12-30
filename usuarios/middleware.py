@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 
@@ -36,6 +37,8 @@ class ModulePermissionMiddleware:
             for prefix, module_key in self.PATH_MODULE_MAP:
                 if path.startswith(prefix):
                     if not has_module_access(user, module_key):
+                        if '/api/' in path:  # chamadas de API (extensões) esperam JSON, não redirect
+                            return JsonResponse({'error': 'Seu usuário não tem acesso a este módulo.', 'motivo': 'sem_permissao'}, status=403)
                         messages.error(request, "Acesso negado: voce nao possui permissao para este modulo.")
                         return redirect(reverse('portal'))
                     break

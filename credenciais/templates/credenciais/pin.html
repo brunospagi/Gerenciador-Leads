@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu PIN{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 600px;">
+    <div class="card border-0 shadow-lg mb-4">
+        <div class="card-header bg-dark text-white py-3">
+            <h4 class="mb-0 fw-bold"><i class="fa fa-lock me-2"></i> {% if pin_obj %}Trocar meu PIN{% else %}Criar meu PIN{% endif %}</h4>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted">
+                O PIN é pessoal: a extensão <strong>Spagi</strong> pede ele antes de preencher o login de um portal.
+                Depois de {{ max_tentativas|default:5 }} erros seguidos o PIN fica bloqueado por 15 minutos.
+                Não use datas de aniversário nem sequências como 1234.
+            </p>
+            {% if pin_obj and pin_obj.bloqueado %}
+            <div class="alert alert-danger">Seu PIN está bloqueado até {{ pin_obj.bloqueado_ate|date:"H:i" }} por excesso de tentativas. Trocar o PIN desbloqueia.</div>
+            {% endif %}
+            <form method="post" autocomplete="off">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="fw-bold text-muted small text-uppercase" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-success btn-lg fw-bold">Salvar PIN</button>
+                    <a href="{% url 'credencial_list' %}" class="btn btn-outline-secondary">Voltar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if usos %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">Meus últimos usos pela extensão</div>
+        <ul class="list-group list-group-flush">
+            {% for u in usos %}
+            <li class="list-group-item d-flex justify-content-between small">
+                <span>{% if u.sucesso %}✅{% else %}⛔{% endif %} {{ u.credencial.nome|default:"(excluído)" }}{% if u.motivo %} <span class="text-muted">— {{ u.motivo }}</span>{% endif %}</span>
+                <span class="text-muted">{{ u.quando|date:"d/m H:i" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

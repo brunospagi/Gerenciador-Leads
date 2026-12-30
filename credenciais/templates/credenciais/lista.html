@@ -7,19 +7,44 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="fw-bold text-dark"><i class="fa fa-key me-2 text-warning"></i> Acessos Bancários</h2>
         
-        {% if module_actions.credenciais.criar %}
-        <a href="{% url 'credencial_create' %}" class="btn btn-primary fw-bold shadow-sm">
-            <i class="fa fa-plus me-2"></i> Novo Acesso
-        </a>
-        {% endif %}
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'credencial_pin' %}" class="btn btn-outline-dark fw-bold shadow-sm">
+                <i class="fa fa-lock me-2"></i> {% if tem_pin %}Meu PIN{% else %}Criar meu PIN{% endif %}
+            </a>
+            <a href="{% url 'credencial_conectar' %}" class="btn btn-outline-primary fw-bold shadow-sm">
+                <i class="fa fa-plug me-2"></i> Conectar extensão
+            </a>
+            {% if module_actions.relatorios.visualizar or module_actions.credenciais.editar %}
+            <a href="{% url 'relatorio_simulacoes' %}" class="btn btn-outline-success fw-bold shadow-sm">
+                <i class="fa fa-chart-bar me-2"></i> Simulações de CPF
+            </a>
+            {% endif %}
+            {% if module_actions.credenciais.editar %}
+            <a href="{% url 'credencial_usos' %}" class="btn btn-outline-secondary fw-bold shadow-sm">
+                <i class="fa fa-history me-2"></i> Histórico
+            </a>
+            {% endif %}
+            {% if module_actions.credenciais.criar %}
+            <a href="{% url 'credencial_create' %}" class="btn btn-primary fw-bold shadow-sm">
+                <i class="fa fa-plus me-2"></i> Novo Acesso
+            </a>
+            {% endif %}
+        </div>
     </div>
+
+    {% if not tem_pin %}
+    <div class="alert alert-info">
+        <i class="fa fa-magic me-1"></i> Com a extensão <strong>Spagi</strong> o login dos portais é preenchido sozinho, pedindo só o seu PIN.
+        <a href="{% url 'credencial_pin' %}" class="alert-link">Crie seu PIN</a> e depois <a href="{% url 'credencial_conectar' %}" class="alert-link">conecte a extensão</a>.
+    </div>
+    {% endif %}
 
     <div class="row">
         {% for item in credenciais %}
         <div class="col-md-6 col-lg-4 mb-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-start">
-                    <h5 class="fw-bold text-primary mb-0">{{ item.nome }}</h5>
+                    <div><h5 class="fw-bold text-primary mb-0">{{ item.nome }}</h5>{% if item.dominio_efetivo %}<small class="text-muted"><i class="fa fa-globe me-1"></i>{{ item.dominio_efetivo }}</small>{% endif %}</div>
                     
                     {% if module_actions.credenciais.editar or module_actions.credenciais.excluir %}
                     <div class="dropdown">
@@ -59,7 +84,10 @@
                         <div>
                             <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Senha</small>
                             <div class="input-group input-group-sm">
-                                <input type="text" class="form-control bg-white border-0 text-danger fw-bold" value="{{ item.senha }}" readonly id="pass_{{ item.pk }}">
+                                <input type="password" class="form-control bg-white border-0 text-danger fw-bold" value="{{ item.senha_aberta|default:'' }}" readonly id="pass_{{ item.pk }}">
+                                <button class="btn btn-outline-secondary bg-white border-0" type="button" title="Mostrar/ocultar" onclick="alternarSenha('pass_{{ item.pk }}', this)">
+                                    <i class="fa fa-eye"></i>
+                                </button>
                                 <button class="btn btn-outline-secondary bg-white border-0" onclick="copyToClipboard('pass_{{ item.pk }}')">
                                     <i class="fa fa-copy"></i>
                                 </button>
@@ -89,13 +117,19 @@
 </div>
 
 <script>
+function alternarSenha(id, btn) {
+    const el = document.getElementById(id);
+    const mostrar = el.type === 'password';
+    el.type = mostrar ? 'text' : 'password';
+    btn.querySelector('i').className = mostrar ? 'fa fa-eye-slash' : 'fa fa-eye';
+}
 function copyToClipboard(elementId) {
     var copyText = document.getElementById(elementId);
     copyText.select();
     copyText.setSelectionRange(0, 99999); 
     navigator.clipboard.writeText(copyText.value).then(() => {
-        const btn = copyText.nextElementSibling;
-        const icon = btn.querySelector('i');
+        const btns = copyText.parentElement.querySelectorAll('button');
+        const icon = btns[btns.length - 1].querySelector('i');
         icon.className = 'fa fa-check text-success';
         setTimeout(() => { icon.className = 'fa fa-copy'; }, 1000);
     });
