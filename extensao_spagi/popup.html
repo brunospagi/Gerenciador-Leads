@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Spagi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="topo">
+  <img src="logo.png" alt="Spagi Sistemas" class="logo">
+  <div class="titulo">
+    <span>CRM no navegador</span>
+    <small id="sub"></small>
+  </div>
+  <button class="icone" id="btnConfig" title="Configuração" aria-label="Configuração">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</header>
+
+<nav class="abas" id="abas" hidden>
+  <button data-aba="financeiras" class="on">Financeiras</button>
+  <button data-aba="postar">Postar estoque</button>
+  <button data-aba="apagar">Meus anúncios</button>
+</nav>
+
+<!-- ======================= telas de bloqueio / configuração ======================= -->
+<section id="telaDesconectado" class="vazio" hidden>
+  <h2>Conecte ao Spagi CRM</h2>
+  <p>Entre no CRM neste navegador e clique em conectar. É feito uma vez só.</p>
+  <button class="primario" id="conectar">Conectar ao CRM</button>
+</section>
+
+<section id="telaSemLogin" class="vazio" hidden>
+  <h2>Entre no Spagi CRM</h2>
+  <p id="msgSemLogin">A extensão só libera com você logado no CRM neste navegador.</p>
+  <button class="primario" id="entrarCrm">Entrar no CRM</button>
+  <button class="link" id="jaEntrei" style="display:block;margin:10px auto 0">Já entrei, conferir de novo</button>
+</section>
+
+<section id="telaConfig" class="conteudo" hidden>
+  <label class="rotulo" for="crm">Endereço do CRM</label>
+  <div class="linha">
+    <input id="crm" placeholder="https://leads-spagi.spagisistemas.com.br">
+    <button class="sec" id="salvarCrm">Salvar</button>
+  </div>
+  <div class="conta" id="conta"></div>
+  <button class="sec largo" id="reconectar">Conectar de novo</button>
+  <button class="perigo largo" id="desconectar">Desconectar este navegador</button>
+  <button class="link" id="voltar">Voltar</button>
+</section>
+
+<!-- ======================= app (só com login no CRM) ======================= -->
+<div id="app" hidden>
+
+<section id="aba-financeiras" class="conteudo">
+  <div class="busca">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="busca" placeholder="Buscar financeira" autocomplete="off">
+  </div>
+  <div id="avisoPin" class="aviso" hidden>
+    Você ainda não criou o seu PIN. Sem ele a extensão não preenche os logins.
+    <a href="#" id="linkPin">Criar PIN</a>
+  </div>
+  <div id="grade" class="lista"></div>
+</section>
+
+<section id="aba-postar" class="oculto">
+  <div class="painel">
+    <div class="bar">
+      <button id="atualizar" class="sec">Ler estoque do site</button>
+      <button id="proximo" class="pri">Preencher próximo</button>
+    </div>
+    <div class="grupo">
+      <label class="radio"><input type="radio" name="modo" value="semi"> <span><b>Semiautomático</b> preenche e você clica em Postar</span></label>
+      <label class="radio"><input type="radio" name="modo" value="automatico"> <span><b>100% automático</b> preenche, clica Avançar e Postar e segue</span></label>
+      <div id="avisoAuto" class="aviso oculto">
+        O Facebook pode limitar ou bloquear contas que postam por automação. Limite: <span id="limite"></span> por dia,
+        com pausas variáveis; anúncio com campo pendente não é postado (fica “revisar”). Hoje: <span id="hoje">0</span>.
+        <button id="pararAuto" class="sec" style="margin-top:6px">Parar automático</button>
+      </div>
+    </div>
+    <label class="op"><input type="checkbox" id="sequencial"> Modo sequencial: depois de publicar, preenche o próximo sozinho</label>
+    <label class="op">Condição informada:
+      <select id="condicao"><option>Excelente</option><option>Muito bom</option><option>Bom</option><option>Razoável</option></select>
+    </label>
+    <div id="log" class="log"></div>
+  </div>
+  <div class="filtro">
+    <label><input type="radio" name="f" value="pendente" checked> Pendentes</label>
+    <label><input type="radio" name="f" value="todos"> Todos</label>
+    <span id="contagem"></span>
+  </div>
+  <div id="lista"></div>
+</section>
+
+<section id="aba-apagar" class="oculto">
+  <div class="painel">
+    <div class="bar">
+      <button id="carregarFB" class="sec">Ler meus classificados</button>
+      <button id="testarFB" class="sec">Testar 1 (não exclui)</button>
+      <button id="apagarFB" class="perigo" disabled>Excluir selecionados</button>
+      <button id="pararFB" class="sec oculto">Parar</button>
+    </div>
+    <div class="bar" style="margin-top:8px">
+      <button id="renovarTodos" class="pri">Renovar todos agora</button>
+      <label class="op" style="margin:0"><input type="checkbox" id="renovarAuto"> Renovar automaticamente a cada</label>
+      <select id="renovarHoras"><option value="24">24 h</option><option value="48">48 h</option><option value="72">3 dias</option><option value="168">7 dias</option></select>
+    </div>
+    <div id="infoRenovar" class="log"></div>
+    <div class="filtro" style="padding:8px 0 0">
+      Selecionar: <a href="#" data-sel="vendido">vendidos</a> · <a href="#" data-sel="fora">fora do estoque</a> ·
+      <a href="#" data-sel="todos">todos</a> · <a href="#" data-sel="nenhum">nenhum</a>
+    </div>
+    <div id="logFB" class="log"></div>
+  </div>
+  <div id="listaFB"></div>
+</section>
+
+</div>
+
+<footer>
+  <span class="status" id="status"><i></i><em>Carregando…</em></span>
+  <div class="rodape-links">
+    <a href="#" id="abrirCrm" title="Abrir Senhas e Credenciais no CRM">Abrir CRM</a>
+    <a href="#" id="meuPin" title="Criar ou trocar PIN">Meu PIN</a>
+    <a href="#" id="atualizarLista" title="Atualizar lista de financeiras">Atualizar</a>
+  </div>
+</footer>
+<script type="module" src="popup.js"></script>
+<script type="module" src="popup-marketplace.js"></script>
+</body>
+</html>

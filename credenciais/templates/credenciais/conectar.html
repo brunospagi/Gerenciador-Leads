@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Conectar extensão{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 640px;">
+    <div class="card border-0 shadow-lg">
+        <div class="card-header bg-primary text-white py-3">
+            <h4 class="mb-0 fw-bold"><i class="fa fa-plug me-2"></i> Conectar a extensão Spagi</h4>
+        </div>
+        <div class="card-body p-4">
+            {% if novo_token %}
+                <div id="spagi-token-extensao" data-token="{{ novo_token }}" data-usuario="{{ request.user.get_username }}" hidden></div>
+                <div class="alert alert-success" id="spagi-conectado-ok" hidden>
+                    <i class="fa fa-check me-1"></i> Extensão conectada ao usuário <strong>{{ request.user.get_username }}</strong>. Pode fechar esta aba.
+                </div>
+                <div class="alert alert-warning" id="spagi-conectado-espera">
+                    Token gerado. Se a extensão estiver instalada, ela vai se conectar sozinha em instantes.
+                    Não apareceu a confirmação? Confira se a extensão está instalada e ativa e recarregue esta página com o botão abaixo.
+                </div>
+            {% else %}
+                <p>Clique para ligar a extensão deste navegador ao seu usuário (<strong>{{ request.user.get_username }}</strong>).</p>
+                <ul class="text-muted small">
+                    <li>Cada usuário tem um token só: conectar aqui desconecta o navegador anterior e a extensão do Marketplace, se usar a mesma conta.</li>
+                    <li>A extensão só recebe a senha de um portal quando você digita o seu PIN, e cada uso fica no histórico.</li>
+                </ul>
+                {% if not tem_pin %}
+                <div class="alert alert-info">Você ainda não tem PIN. <a href="{% url 'credencial_pin' %}" class="alert-link">Crie o PIN</a> antes ou depois de conectar.</div>
+                {% endif %}
+            {% endif %}
+            <form method="post" class="d-grid gap-2 mt-3">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-lg fw-bold"><i class="fa fa-plug me-2"></i> {% if novo_token %}Gerar de novo{% else %}Conectar este navegador{% endif %}</button>
+                <a href="{% url 'credencial_list' %}" class="btn btn-outline-secondary">Voltar</a>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+window.addEventListener('spagi-extensao-conectada', function () {
+    var ok = document.getElementById('spagi-conectado-ok');
+    var espera = document.getElementById('spagi-conectado-espera');
+    if (ok) ok.hidden = false;
+    if (espera) espera.hidden = true;
+});
+</script>
+{% endblock %}

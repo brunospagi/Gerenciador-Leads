@@ -48,6 +48,35 @@
                     <label class="fw-bold text-muted small text-uppercase">Observações</label>
                     {{ form.observacao }}
                 </div>
+                <details class="mb-4">
+                    <summary class="fw-bold text-muted small text-uppercase">Autopreenchimento (extensão)</summary>
+                    <div class="mt-3">
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small text-uppercase">Domínio do login</label>
+                            {{ form.dominio }}
+                            <div class="form-text">Site onde a extensão oferece preencher. Vazio = domínio do link. Use quando o login fica em outro endereço.</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold text-muted small text-uppercase">Seletor do usuário</label>
+                                {{ form.seletor_usuario }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold text-muted small text-uppercase">Seletor da senha</label>
+                                {{ form.seletor_senha }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small text-uppercase">Seletor do botão Entrar</label>
+                            {{ form.seletor_entrar }}
+                        </div>
+                        <div class="form-check mb-2">
+                            {{ form.entrar_automatico }}
+                            <label class="form-check-label" for="{{ form.entrar_automatico.id_for_label }}">Clicar em Entrar sozinho depois do PIN</label>
+                        </div>
+                        <div class="form-text">Só preencha os seletores se a extensão não achar os campos sozinha (ela já conhece os portais mapeados).</div>
+                    </div>
+                </details>
                 
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn btn-success btn-lg fw-bold">Salvar Acesso</button>

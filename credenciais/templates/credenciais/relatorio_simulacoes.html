@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Simulações de CPF{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold text-dark mb-0"><i class="fa fa-search-dollar me-2 text-primary"></i> Simulações de CPF nas financeiras</h2>
+            <small class="text-muted">Registradas pela extensão Spagi quando o vendedor digita um CPF no portal de uma financeira.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="?{{ request.GET.urlencode }}&formato=csv" class="btn btn-outline-success fw-bold"><i class="fa fa-file-csv me-1"></i> Exportar CSV</a>
+            <a href="{% url 'credencial_list' %}" class="btn btn-outline-secondary">Voltar</a>
+        </div>
+    </div>
+
+    <form method="get" class="card border-0 shadow-sm mb-3">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-6 col-md-2"><label class="small text-muted">De</label><input type="date" name="de" value="{{ de|date:'Y-m-d' }}" class="form-control"></div>
+            <div class="col-6 col-md-2"><label class="small text-muted">Até</label><input type="date" name="ate" value="{{ ate|date:'Y-m-d' }}" class="form-control"></div>
+            <div class="col-6 col-md-3"><label class="small text-muted">Vendedor</label>
+                <select name="vendedor" class="form-select"><option value="">Todos</option>
+                {% for u in vendedores %}<option value="{{ u.pk }}" {% if vendedor_id == u.pk|stringformat:'s' %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                </select></div>
+            <div class="col-6 col-md-2"><label class="small text-muted">Financeira</label>
+                <select name="financeira" class="form-select"><option value="">Todas</option>
+                {% for f in financeiras %}<option value="{{ f.pk }}" {% if financeira_id == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.nome }}</option>{% endfor %}
+                </select></div>
+            <div class="col-8 col-md-2"><label class="small text-muted">CPF</label><input name="cpf" value="{{ cpf_busca }}" class="form-control" placeholder="só números"></div>
+            <div class="col-4 col-md-1 d-grid"><button class="btn btn-primary fw-bold">Filtrar</button></div>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="text-muted small">Simulações</div><div class="fs-3 fw-bold">{{ total }}</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="text-muted small">CPFs diferentes</div><div class="fs-3 fw-bold">{{ cpfs_unicos }}</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="text-muted small">Vendedores</div><div class="fs-3 fw-bold">{{ por_vendedor|length }}</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="text-muted small">Financeiras usadas</div><div class="fs-3 fw-bold">{{ por_financeira|length }}</div></div></div></div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Por vendedor</div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Vendedor</th><th class="text-end">Simulações</th><th class="text-end">CPFs</th><th class="text-end">Financeiras</th><th class="text-end" title="Fichas de financiamento criadas no período">Fichas</th><th class="text-end" title="Fichas ÷ CPFs simulados">Conversão</th></tr></thead>
+                    <tbody>
+                    {% for v in por_vendedor %}
+                    <tr>
+                        <td><a href="?de={{ de|date:'Y-m-d' }}&ate={{ ate|date:'Y-m-d' }}&vendedor={{ v.user_id }}">{{ v.nome }}</a></td>
+                        <td class="text-end fw-bold">{{ v.total }}</td><td class="text-end">{{ v.cpfs }}</td><td class="text-end">{{ v.financeiras }}</td>
+                        <td class="text-end">{{ v.fichas }}</td>
+                        <td class="text-end"><span class="badge {% if v.conversao >= 30 %}bg-success{% elif v.conversao >= 10 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ v.conversao }}%</span></td>
+                    </tr>
+                    {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma simulação no período.</td></tr>{% endfor %}
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold">Por financeira</div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Financeira</th><th class="text-end">Simulações</th><th class="text-end">CPFs</th><th class="text-end">Vendedores</th></tr></thead>
+                    <tbody>
+                    {% for f in por_financeira %}
+                    <tr><td>{% if f.credencial_id %}<a href="?de={{ de|date:'Y-m-d' }}&ate={{ ate|date:'Y-m-d' }}&financeira={{ f.credencial_id }}">{{ f.financeira_nome }}</a>{% else %}{{ f.financeira_nome }}{% endif %}</td>
+                        <td class="text-end fw-bold">{{ f.total }}</td><td class="text-end">{{ f.cpfs }}</td><td class="text-end">{{ f.vendedores }}</td></tr>
+                    {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">—</td></tr>{% endfor %}
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </div>
+
+    {% if multi %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-bold">CPFs simulados em mais de uma financeira</div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            {% for m in multi %}<a class="badge bg-light text-dark border text-decoration-none p-2" href="?de={{ de|date:'Y-m-d' }}&ate={{ ate|date:'Y-m-d' }}&cpf={{ m.cpf }}">{{ m.cpf_formatado }} · {{ m.n }} financeiras</a>{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between">
+            <span>Simulações</span>{% if total > 200 %}<small class="text-muted">mostrando as 200 mais recentes, exporte o CSV para ver todas</small>{% endif %}
+        </div>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Data</th><th>Vendedor</th><th>Financeira</th><th>CPF do cliente</th></tr></thead>
+            <tbody>
+            {% for s in ultimas %}
+            <tr><td class="text-nowrap">{{ s.quando|date:"d/m/Y H:i" }}</td>
+                <td>{{ s.user.get_full_name|default:s.user.username|default:"—" }}</td>
+                <td>{{ s.credencial.nome|default:s.financeira_nome }}</td>
+                <td class="font-monospace">{{ s.cpf_formatado }}</td></tr>
+            {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">Nenhuma simulação no período.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+</div>
+{% endblock %}

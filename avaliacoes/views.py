@@ -4,7 +4,9 @@ import requests
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, CreateView, DetailView, UpdateView, DeleteView
-from .models import Avaliacao, AvaliacaoFoto
+import secrets
+
+from .models import Avaliacao, AvaliacaoFoto, TokenExtensao
 from .forms import AvaliacaoForm, FotoUploadForm
 from configuracoes.access import ModuleActionRequiredMixin, require_module_action
 from datetime import timedelta
@@ -199,8 +201,29 @@ def gerador_anuncio_view(request):
 
     context['generated_description'] = generated_description
     context['input_text'] = input_text
-    
+
     return render(request, 'avaliacoes/gerador_anuncio.html', context)
+
+
+@login_required
+def extensao_token_view(request):
+    """
+    Tela para gerar/regerar o token usado pela extensão de navegador do Marketplace.
+    O valor em texto puro só é mostrado uma vez, logo após ser gerado.
+    """
+    token_ativo = TokenExtensao.objects.filter(user=request.user, ativo=True).first()
+    novo_token = None
+
+    if request.method == 'POST':
+        novo_token = secrets.token_urlsafe(32)
+        TokenExtensao.gerar_para_usuario(request.user, novo_token)
+        token_ativo = TokenExtensao.objects.filter(user=request.user, ativo=True).first()
+        messages.success(request, "Novo token gerado. Copie agora — ele não será mostrado novamente.")
+
+    return render(request, 'avaliacoes/extensao_token.html', {
+        'token_ativo': token_ativo,
+        'novo_token': novo_token,
+    })
 
 
 @login_required

@@ -6,6 +6,7 @@ import uuid
 import os
 from crmspagi.storage_backends import PublicMediaStorage
 from django.contrib.auth.models import User
+from django.contrib.auth.hashers import make_password, check_password
 
 def get_upload_path(instance, filename):
     ext = os.path.splitext(filename)[1]
@@ -111,3 +112,28 @@ class ConfiguracaoIA(models.Model):
 
     def __str__(self):
         return f'IA ({self.provider}) - {self.modelo}'
+
+
+class TokenExtensao(models.Model):
+    """Token usado pela extensão de navegador para autenticar chamadas à API de anúncios (avaliacoes/marketplace_api.py)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tokens_extensao')
+    token_hash = models.CharField(max_length=255)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    ativo = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"Token extensão de {self.user.username} ({'ativo' if self.ativo else 'revogado'})"
+
+    def set_token(self, raw_token):
+        self.token_hash = make_password(raw_token)
+
+    def check_token(self, raw_token):
+        return check_password(raw_token, self.token_hash)
+
+    @classmethod
+    def gerar_para_usuario(cls, user, raw_token):
+        cls.objects.filter(user=user).update(ativo=False)
+        instance = cls(user=user)
+        instance.set_token(raw_token)
+        instance.save()
+        return instance
